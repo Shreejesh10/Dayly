@@ -1,0 +1,18 @@
+@using Dayly.Models
+
+<div class = "journal-record">
+	<h1 class = "title">
+		@Entry.Title
+	</h1>
+	<h4 class =  "date-time">
+		@Entry.Date.ToString("MMMM dd, yyyy") 
+	</h4>
+	<p class = "entry-content">
+		@Entry.Content
+	</p>
+</div>
+
+@code {
+	[Parameter]
+	public JournalEntry Entry { get; set; } = default!;
+}

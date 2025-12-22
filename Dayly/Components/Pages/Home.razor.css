@@ -1,0 +1,6 @@
+.staggered-view{
+    column-count: 3;
+    column-gap:20px;
+    padding: 20px;
+
+}
