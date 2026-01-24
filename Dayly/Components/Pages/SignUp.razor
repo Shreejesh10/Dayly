@@ -1,0 +1,116 @@
+﻿@page "/signup"
+
+@inject ToastService Toast
+@inject NavigationManager Navigation
+@inject IAuthService AuthService
+
+@layout Layout.AuthLayout
+
+<div class="signup-container">
+    <div class="app-logo">
+        <h1>Dayly</h1>
+    </div>
+
+    <div class="signup-form">
+        <h2 class="signup-header">
+            Signup!
+        </h2>
+
+        <form @onsubmit="UserSignup" class="signup-form">
+
+            <div class="form-field">
+                <label>Email</label>
+                <input type="email"
+                       @bind="email"
+                       placeholder="Enter your email" />
+            </div>
+            <div class="form-field">
+                <label>Username</label>
+                <input type="text"
+                    @bind = "username" 
+                    placeholder="Enter your username"
+                />
+            </div>
+
+
+            <div class="form-field">
+                <label>Password</label>
+                <input type="password"
+                       @bind="password"
+                       placeholder="Enter your password" />
+            </div>
+            <div class="form-field">
+                <label>Confirm Password</label>
+                <input type="password"
+                       @bind="confirmPassword"
+                       placeholder="Confirm your password" />
+            </div>
+
+            <button type="submit" class="signup-btn">
+                Signup
+            </button>
+
+            <NavLink class="login-nav" href="/login" Match="NavLinkMatch.All">
+                <span>
+                    Already have an account? Login
+                </span>
+            </NavLink>
+        </form>
+    </div>
+</div>
+
+@code {
+    private string email = string.Empty;
+    private string password = string.Empty;
+    private string username = string.Empty;
+    private string confirmPassword = string.Empty;
+
+
+
+    private async Task UserSignup()
+    {
+        if (ValidationUtils.IsBlank(username))
+        {
+            Toast.Error("Empty fields!");
+            return;
+        }
+
+        if (!ValidationUtils.IsValidEmail(email))
+        {
+            Toast.Error("Invalid Email");
+            return;
+        }
+
+        if (!ValidationUtils.IsValidPassword(password))
+        {
+            Toast.Error("Invalid Password", new Blazor.Sonner.Common.ToastModel
+            {
+                Description = "Password should be at least 6 characters and include a symbol"
+            });
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            Toast.Error("Passwords do not match");
+            return;
+        }
+
+        Toast.Info("Creating account...");
+
+        var result = await AuthService.SignUp(email, username, password);
+
+        if (result.Success)
+        {
+            Toast.Success("Account Created");
+            await Task.Delay(500);
+            Navigation.NavigateTo("/login", true);
+        }
+        else
+        {
+            Toast.Error(result.ErrorMessage ?? "Error while creating account");
+        }
+    }
+
+}
+

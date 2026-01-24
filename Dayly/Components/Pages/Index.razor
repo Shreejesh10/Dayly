@@ -1,0 +1,19 @@
+@page "/"
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var currentUser = AuthService.GetCurrentUser();
+
+        if (currentUser != null)
+        {
+            Nav.NavigateTo("/home");
+        }
+        else
+        {
+            Nav.NavigateTo("/login");
+        }
+    }
+}

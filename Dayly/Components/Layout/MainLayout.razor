@@ -1,6 +1,17 @@
-﻿@inherits LayoutComponentBase
+﻿
+@inherits LayoutComponentBase
+@using Blazor.Sonner.Services
+@using Blazor.Sonner
+@inject ToastService Toaster
+@inject ToastService Toast
 
 <div class="page">
+    <Toaster
+        Position="@Blazor.Sonner.Common.ToastPosition.TopRight"
+        RichColors = "@true"
+        CloseButton = "@true"
+    />
+
     <div class="sidebar">
         <NavMenu />
     </div>

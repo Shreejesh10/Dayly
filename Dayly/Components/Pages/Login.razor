@@ -1,0 +1,75 @@
+﻿@page "/login"
+@inject ToastService Toast
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+@layout Layout.AuthLayout
+
+<div class="login-container">
+    <div class="app-logo">
+        <h1>Dayly</h1>
+    </div>
+
+    <div class="login-form">
+        <h2 class="login-header">
+            Welcome Back!
+        </h2>
+
+        <form @onsubmit="UserLogin" class="login-form">
+
+            <div class="form-field">
+                <label>Email</label>
+                <input type="email"
+                       @bind="email"
+                       placeholder="Enter your email" />
+            </div>
+
+            <div class="form-field">
+                <label>Password</label>
+                <input type="password"
+                       @bind="password"
+                       placeholder="Enter your password" />
+            </div>
+
+            <button type="submit" class="login-btn" >
+                Login
+            </button>
+
+            <NavLink class="register-nav" href ="/signup" Match="NavLinkMatch.All">
+                <span>
+                    Don't have an account? Register
+                </span>
+            </NavLink>
+        </form>
+    </div>
+</div>
+
+@code {
+    private string email = string.Empty;
+    private string password = string.Empty;
+
+    private async Task UserLogin()
+    {
+        if(ValidationUtils.IsBlank([email, password]))
+        {
+            Toast.Error("Empty fields!");
+            return;
+        }
+        Toast.Info("Logging in...");
+
+        var loginResult = await AuthService.Login(email, password);
+
+        if (loginResult.Success)
+        {
+            Toast.Success("Successfully Logged in ");
+            await Task.Delay(500);
+            Navigation.NavigateTo("/home", replace: true);
+
+        }
+        else
+        {
+            Toast.Error($"{loginResult.ErrorMessage ?? "Error while logging in"}");
+        }
+
+    }
+}

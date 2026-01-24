@@ -1,4 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Dayly.Data;
+using Dayly.Service;
+using Microsoft.Extensions.Logging;
+using Blazor.Sonner.Extensions;
 
 namespace Dayly
 {
@@ -17,11 +20,20 @@ namespace Dayly
             builder.Services.AddMauiBlazorWebView();
 
 #if DEBUG
-    		builder.Services.AddBlazorWebViewDeveloperTools();
+            builder.Services.AddDbContext<AppDbContext>();
+            builder.Services.AddBlazorWebViewDeveloperTools();
     		builder.Logging.AddDebug();
-#endif
+            builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddSonner();
 
-            return builder.Build();
+#endif
+            var app = builder.Build();
+            using(var scope = app.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                dbContext.Database.EnsureCreated();
+            }
+            return app;
         }
     }
 }

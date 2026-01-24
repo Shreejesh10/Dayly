@@ -1,0 +1,22 @@
+﻿@inherits LayoutComponentBase
+@using Blazor.Sonner.Services
+@using Blazor.Sonner
+@inject ToastService Toaster
+
+<div class="auth-page">
+    <Toaster Position="@Blazor.Sonner.Common.ToastPosition.TopLeft"
+             RichColors="true"
+             CloseButton="true"
+             />
+
+    @Body
+</div>
+<style>
+    .auth-page {
+        padding: 0 !important;
+        margin: 0;
+        width: 100vw;
+        min-height: 100vh;
+    }
+
+</style>
