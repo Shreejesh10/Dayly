@@ -1,38 +1,91 @@
 ﻿@page "/home"
-@using Dayly.Models
 
-<div class="staggered-view">
-    @foreach (var entry in Entries)
-    {
-        <JournalCard Entry="entry" />
-    }
+@inject IJSRuntime JS
+@inject IJournalService JournalService
+@inject ToastService Toast
+
+<div class="home-container">
+    <div class="home-title">
+        <h1>Welcome back, Shreejesh</h1>
+
+        <!-- Streak Information -->
+        <div class="streak-info">
+            <div class="streak-item">
+                <span class="streak-label">Current Streak</span>
+                <span class="streak-value">5 Days</span>
+            </div>
+
+            <div class="streak-item">
+                <span class="streak-label">Longest Streak</span>
+                <span class="streak-value"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="journal-section">
+        <div class="journal-form">
+            <div id="journal-editor" style="height: 200px;"></div>
+        </div>
+
+        <div class="button-container">
+            <button class="save-btn"
+                    @onclick="Save"
+                    disabled="@isSaving">
+                @(isSaving ? "Saving..." : "Save")
+            </button>
+        </div>
+    </div>
 </div>
 
 @code {
-    private List<JournalEntry> Entries = new();
+    private string HtmlContent = string.Empty;
+    private bool isSaving = false;
 
-    protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Entries = new List<JournalEntry>
+        if (firstRender)
         {
-            new JournalEntry
+            await JS.InvokeVoidAsync("initQuill", "journal-editor");
+        }
+    }
+
+    private async Task Save()
+    {
+        if (isSaving)
+            return;
+
+        try
+        {
+            isSaving = true;
+
+            HtmlContent = await JS.InvokeAsync<string>("getQuillHtml");
+
+            if (string.IsNullOrWhiteSpace(HtmlContent))
             {
-                Title = "My First Entry",
-                Date = DateTime.Today.AddDays(-2),
-                Content = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec bibendum vulputate posuere. Nam lectus nulla, cursus eu iaculis iaculis, aliquet sed arcu. Donec et rutrum ligula, eu varius mi. Maecenas elit felis, pretium id maximus a, finibus et diam. Pellentesque eleifend viverra massa eget imperdiet. Aenean ultrices lobortis mauris eu accumsan. Etiam gravida iaculis orci eu tempor. Fusce hendrerit ac erat vel tristique."
-            },
-            new JournalEntry
-            {
-                Title = "Workout Journal",
-                Date = DateTime.Today.AddDays(-1),
-                Content = "Ran 5km today, felt great..."
-            },
-            new JournalEntry
-            {
-                Title = "Thoughts",
-                Date = DateTime.Today,
-                Content = "Meditation was relaxing..."
+                Toast.Error("Journal entry cannot be empty.");
+                return;
             }
-        };
+
+            var result = await JournalService.AddEntry(HtmlContent);
+
+            if (result.Success)
+            {
+                Toast.Success("Journal entry saved successfully!");
+                await JS.InvokeVoidAsync("clearQuill");
+                HtmlContent = string.Empty;
+            }
+            else
+            {
+                Toast.Error(result.ErrorMessage ?? "Failed to save journal entry.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Toast.Error($"Unexpected error: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
     }
 }

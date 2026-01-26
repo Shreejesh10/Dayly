@@ -6,6 +6,7 @@ namespace Dayly.Data;
 public class AppDbContext : DbContext
 {
     public DbSet<User> Users { get; set; } = null!;
+    public DbSet<JournalEntry> Journal { get; set; } = null!;
 
     private readonly string _dbPath;
 
@@ -19,4 +20,5 @@ public class AppDbContext : DbContext
     {
         optionsBuilder.UseSqlite($"Data Source={_dbPath}");
     }
+
 }

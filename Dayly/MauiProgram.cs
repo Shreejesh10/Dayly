@@ -25,6 +25,7 @@ namespace Dayly
     		builder.Logging.AddDebug();
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddSonner();
+            builder.Services.AddScoped<IJournalService, JournalService>();
 
 #endif
             var app = builder.Build();
