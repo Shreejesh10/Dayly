@@ -2,15 +2,12 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    background-color: #FBF7EE;
+    background-color: var(--bg);
 }
 
 main {
     flex: 1;
 }
-
-
-
 
 @media (min-width: 641px) {
     .page {
@@ -23,5 +20,4 @@ main {
         position: sticky;
         top: 0;
     }
-
 }

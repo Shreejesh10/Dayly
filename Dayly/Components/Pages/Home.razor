@@ -3,21 +3,59 @@
 @inject IJSRuntime JS
 @inject IJournalService JournalService
 @inject ToastService Toast
+@inject IAuthService AuthService
+@inject IMoodService MoodService
+@inject NavigationManager Navigation
+
 
 <div class="home-container">
+    <ActionDialogBox IsVisible="@showMoodDialog"
+                     Title="Give extra information on the journal"
+                     ConfirmText="Save Journal"
+                     CancelText="Cancel"
+                     IsConfirmDisabled="@(selectedPrimaryMood == null)"
+                     OnConfirm="Save"
+                     OnCancel="Cancel"
+                     OnClose="Cancel">
+
+        <ERPDropDownItems Label="Primary Mood"
+                          IsRequired="true"
+                          Placeholder="What are you feeling now"
+                          SelectedMood="@selectedPrimaryMood"
+                          SelectedMoodChanged="@((mood) => selectedPrimaryMood = mood)"
+                          />
+        <div style="margin-top: 10px;">
+            <ERPDropDownItems Label="Secondary Mood 1"
+                              IsRequired="true"
+                              Placeholder="What are you feeling now"
+                              SelectedMood="@selectedSecondaryMood1"
+                              SelectedMoodChanged="@((mood) => selectedSecondaryMood1 = mood)" 
+                              ExcludeMoodIds="@GetExcludedMoodsForSecondary1()"
+                              />
+        </div>
+        <div style="margin-top: 10px;">
+            <ERPDropDownItems Label="Secondary Mood 2"
+                              IsRequired="true"
+                              Placeholder="What are you feeling now"
+                              SelectedMood="@selectedSecondaryMood2"
+                              SelectedMoodChanged="@((mood) => selectedSecondaryMood2 = mood)"
+                              ExcludeMoodIds="@GetExcludedMoodsForSecondary2()"/>
+        </div>
+
+    </ActionDialogBox>
     <div class="home-title">
-        <h1>Welcome back, Shreejesh</h1>
+        <h1>Welcome back, @currentuser?.Username </h1>
 
         <!-- Streak Information -->
         <div class="streak-info">
             <div class="streak-item">
                 <span class="streak-label">Current Streak</span>
-                <span class="streak-value">5 Days</span>
+                <span class="streak-value">@currentuser?.CurrentStreak</span>
             </div>
 
             <div class="streak-item">
                 <span class="streak-label">Longest Streak</span>
-                <span class="streak-value"></span>
+                <span class="streak-value">@currentuser?.LongestStreak</span>
             </div>
         </div>
     </div>
@@ -29,7 +67,7 @@
 
         <div class="button-container">
             <button class="save-btn"
-                    @onclick="Save"
+                    @onclick="ShowMoodDialog"
                     disabled="@isSaving">
                 @(isSaving ? "Saving..." : "Save")
             </button>
@@ -37,9 +75,22 @@
     </div>
 </div>
 
+
 @code {
     private string HtmlContent = string.Empty;
     private bool isSaving = false;
+    private bool showMoodDialog = false;
+    private Guid? selectedMoodId = null; // Add this field to store the selected mood
+
+    private UserViewModel? currentuser = null;
+
+    private List<MoodViewModel>? moods;
+    private MoodViewModel? selectedPrimaryMood;
+    private MoodViewModel? selectedSecondaryMood1;
+    private MoodViewModel? selectedSecondaryMood2;
+
+
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -49,30 +100,69 @@
         }
     }
 
-    private async Task Save()
+    public async Task EditorValueChange()
+    {
+        try
+        {
+            HtmlContent = await JS.InvokeAsync<string>("getQuillHtml");
+
+        }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"Quill JS error: {ex.Message}");
+        }
+    }
+
+    private async Task ShowMoodDialog()
     {
         if (isSaving)
             return;
 
         try
         {
-            isSaving = true;
-
             HtmlContent = await JS.InvokeAsync<string>("getQuillHtml");
+            var plainText = System.Text.RegularExpressions.Regex.Replace(HtmlContent, "<.*?>", string.Empty).Trim();
 
-            if (string.IsNullOrWhiteSpace(HtmlContent))
+            if (string.IsNullOrWhiteSpace(plainText))
             {
                 Toast.Error("Journal entry cannot be empty.");
                 return;
             }
 
-            var result = await JournalService.AddEntry(HtmlContent);
+            showMoodDialog = true;
+        }
+        catch (Exception ex)
+        {
+            Toast.Error($"Error: {ex.Message}");
+        }
+    }
+
+    private async Task Save()
+    {
+        if (selectedPrimaryMood == null)
+            return;
+
+        showMoodDialog = false;
+        isSaving = true;
+
+        try
+        {
+            var result = await JournalService.AddEntry(
+                HtmlContent,
+                selectedPrimaryMood.Id,
+                selectedSecondaryMood1?.Id,
+                selectedSecondaryMood2?.Id
+            );
 
             if (result.Success)
             {
                 Toast.Success("Journal entry saved successfully!");
                 await JS.InvokeVoidAsync("clearQuill");
                 HtmlContent = string.Empty;
+
+                selectedPrimaryMood = null;
+                selectedSecondaryMood1 = null;
+                selectedSecondaryMood2 = null;
             }
             else
             {
@@ -88,4 +178,47 @@
             isSaving = false;
         }
     }
+
+    private void Cancel()
+    {
+        showMoodDialog = false;
+        selectedPrimaryMood = null;
+        selectedSecondaryMood1 = null;
+        selectedSecondaryMood2 = null;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentuser = AuthService.GetCurrentUser();
+        await LoadMoods();
+    }
+
+    private async Task LoadMoods()
+    {
+        var result = await MoodService.GetAllMoods();
+        if (result.Success && result.Data != null)
+        {
+            moods = result.Data;
+        }
+    }
+
+
+    private List<Guid> GetExcludedMoodsForSecondary1()
+    {
+        var excluded = new List<Guid>();
+        if (selectedPrimaryMood != null)
+            excluded.Add(selectedPrimaryMood.Id);
+        return excluded;
+    }
+
+    private List<Guid> GetExcludedMoodsForSecondary2()
+    {
+        var excluded = new List<Guid>();
+        if (selectedPrimaryMood != null)
+            excluded.Add(selectedPrimaryMood.Id);
+        if (selectedSecondaryMood1 != null)
+            excluded.Add(selectedSecondaryMood1.Id);
+        return excluded;
+    }
+
 }

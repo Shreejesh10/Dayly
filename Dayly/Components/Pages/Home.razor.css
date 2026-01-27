@@ -1,6 +1,6 @@
 ﻿/* Page */
 .home-container {
-    background-color: #FBF7EE;
+    background-color: var(--bg);
     padding-top: 64px;
 }
 
@@ -16,7 +16,7 @@
     .home-title h1 {
         font-size: 38px;
         font-weight: 600;
-        color: #2e2e2e;
+        color: var(--text);
     }
 
 /* Streak Cards */
@@ -26,7 +26,7 @@
 }
 
 .streak-item {
-    background: #ffffff;
+    background: var(--card-bg);
     padding: 18px 26px;
     border-radius: 18px;
     min-width: 170px;
@@ -37,14 +37,14 @@
 .streak-label {
     display: block;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--label);
     margin-bottom: 6px;
 }
 
 .streak-value {
     font-size: 22px;
     font-weight: 700;
-    color: #7c3aed;
+    color: var(--dialog);
 }
 
 .journal-section {
@@ -53,21 +53,21 @@
     align-items: flex-start;
     gap: 12px;
     padding-top: 2rem;
-    flex-wrap: wrap; 
+    flex-wrap: wrap;
 }
 
 .journal-form {
-    flex: 1 1 600px; 
+    flex: 1 1 600px;
     min-width: 250px;
 }
-
 
 .button-container {
     display: flex;
     align-items: center;
 }
+
 .save-btn {
-    background: #7c3aed;
+    background: var(--dialog);
     color: #ffffff;
     border: none;
     padding: 12px 26px;
@@ -75,15 +75,11 @@
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
-
 }
 
     .save-btn:hover {
-        background: #8b5cf6;
+        background: var(--hover-bg);
     }
-
-
-
 
 @media (max-width: 768px) {
     .journal-form {

@@ -2,10 +2,13 @@
 @inherits LayoutComponentBase
 @using Blazor.Sonner.Services
 @using Blazor.Sonner
+@using Dayly.Service
 @inject ToastService Toaster
 @inject ToastService Toast
+@inject ThemeService ThemeService
 
-<div class="page">
+<div class="page @(ThemeService.IsDark ? "theme-dark" : "")">
+
     <Toaster
         Position="@Blazor.Sonner.Common.ToastPosition.TopRight"
         RichColors = "@true"
@@ -23,3 +26,15 @@
         </article>
     </main>
 </div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ThemeService.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnChange -= StateHasChanged;
+    }
+}

@@ -1,0 +1,134 @@
+.mood-selector-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.mood-label {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.required {
+    color: #e53935;
+    margin-left: 2px;
+}
+
+.mood-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.mood-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+}
+
+    .mood-header:hover {
+        border-color: var(--dialog);
+    }
+
+.mood-dropdown.open .mood-header {
+    border-color: var(--dialog);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.placeholder {
+    color: #999;
+}
+
+.selected-text {
+    color: var(--text);
+}
+
+.dropdown-arrow {
+    font-size: 0.75rem;
+    color: var(--label);
+    transition: transform 0.2s;
+}
+
+.mood-dropdown.open .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.mood-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--dialog);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.mood-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    color: var(--text);
+}
+
+    .mood-item:hover {
+        background: var(--input-bg);
+    }
+
+    .mood-item.selected {
+        background: var(--dialog);
+        color: white;
+        font-weight: 600;
+    }
+
+.mood-emoji {
+    font-size: 1.25rem;
+}
+
+.mood-name {
+    font-size: 0.95rem;
+}
+
+.mood-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--label);
+}
+
+.error-message {
+    font-size: 0.85rem;
+    color: #e53935;
+}
+
+.mood-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.mood-menu::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+
+.mood-menu::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+}
+
+    .mood-menu::-webkit-scrollbar-thumb:hover {
+        background: var(--dialog);
+    }

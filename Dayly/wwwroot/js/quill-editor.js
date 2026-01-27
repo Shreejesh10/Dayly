@@ -20,3 +20,7 @@ window.getQuillHtml = () => {
 window.setQuillHtml = (html) => {
     quill.root.innerHTML = html;
 };
+
+window.clearQuill = () => {
+    quill.root.innerHTML = "";
+}

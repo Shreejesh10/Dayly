@@ -1,8 +1,18 @@
-﻿<div class="sidebar">
+﻿@using Dayly.Service
+@inject ThemeService ThemeService
+
+<div class="sidebar">
     <div class="sidebar-header">
         <div class="logo"></div>
         <span class="app-name">Dayly</span>
+
+        
+        <button class="theme-mode" title="Toggle Theme" @onclick = "ToggleTheme">
+            <img class="theme-mode-icon"
+                 src="@($"assets/icons/{(ThemeService.GetCurrentTheme() == "light" ? "light.svg" : "dark.svg")}")" />
+        </button>
     </div>
+
 
     <div class="sidebar-section">
         <span class="section-title">Main</span>
@@ -32,3 +42,11 @@
         </NavLink>
     </div>
 </div>
+
+@code {
+    private void ToggleTheme()
+    {
+        ThemeService.ToggleTheme();
+    }
+}
+

@@ -1,0 +1,102 @@
+﻿@using Dayly.Service
+@inject IMoodService MoodService
+
+<div class="mood-selector-container">
+	<label class="mood-label">
+		@Label
+		@if (IsRequired)
+		{
+			<span class="required">*</span>
+		}
+	</label>
+	<div class="mood-dropdown @(isOpen ? "open" : "")">
+		<div class="mood-header" @onclick="Toggle">
+			<span class="@(SelectedMood == null ? "placeholder" : "selected-text")">
+				@GetDisplayText()
+			</span>
+			<span class="dropdown-arrow">▼</span>
+		</div>
+		@if (isOpen)
+		{
+			<div class="mood-menu">
+				@if (moods == null || !moods.Any())
+				{
+					<div class="mood-empty">No moods available</div>
+				}
+				else
+				{
+					@foreach (var mood in GetAvailableMoods())
+					{
+						<div class="mood-item @(SelectedMood?.Id == mood.Id ? "selected" : "")"
+							 @onclick="() => SelectMood(mood)">
+							<span class="mood-emoji">@mood.Emoji</span>
+							<span class="mood-name">@mood.Name</span>
+						</div>
+					}
+				}
+			</div>
+		}
+	</div>
+	@if (!string.IsNullOrEmpty(ErrorMessage))
+	{
+		<div class="error-message">@ErrorMessage</div>
+	}
+</div>
+
+@code {
+	[Parameter] public string Label { get; set; } = "Select Mood";
+	[Parameter] public bool IsRequired { get; set; }
+	[Parameter] public MoodViewModel? SelectedMood { get; set; }
+	[Parameter] public EventCallback<MoodViewModel?> SelectedMoodChanged { get; set; }
+	[Parameter] public string Placeholder { get; set; } = "Select a mood";
+	[Parameter] public string? ErrorMessage { get; set; }
+	[Parameter] public List<Guid>? ExcludeMoodIds { get; set; }
+
+	private List<MoodViewModel>? moods;
+	private bool isOpen;
+
+	protected override async Task OnInitializedAsync()
+	{
+		await LoadMoods();
+	}
+
+	private async Task LoadMoods()
+	{
+		var result = await MoodService.GetAllMoods();
+		if (result.Success && result.Data != null)
+		{
+			moods = result.Data;
+		}
+	}
+
+	private void Toggle()
+	{
+		isOpen = !isOpen;
+	}
+
+	private async Task SelectMood(MoodViewModel mood)
+	{
+		SelectedMood = mood;
+		isOpen = false;
+		await SelectedMoodChanged.InvokeAsync(mood);
+	}
+
+	private string GetDisplayText()
+	{
+		if (SelectedMood == null)
+			return Placeholder;
+
+		return $"{SelectedMood.Emoji} {SelectedMood.Name}";
+	}
+
+	private IEnumerable<MoodViewModel> GetAvailableMoods()
+	{
+		if (moods == null)
+			return Enumerable.Empty<MoodViewModel>();
+
+		if (ExcludeMoodIds == null || !ExcludeMoodIds.Any())
+			return moods;
+
+		return moods.Where(m => !ExcludeMoodIds.Contains(m.Id));
+	}
+}

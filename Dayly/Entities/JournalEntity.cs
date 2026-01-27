@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Dayly.Entities;
 
@@ -12,12 +11,20 @@ public class JournalEntry
     public string Content { get; set; } = string.Empty;
 
     public DateTime EntryDate { get; set; } = DateTime.UtcNow;
+
     public int WordCount { get; set; } = 0;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    public Guid UserId { get; set; } //for foreignkey
-    
+    public Guid UserId { get; set; } // for foreignkey
+
+    // Mood tracking
+    [Required]
+    public Guid PrimaryMoodId { get; set; }
+
+    public Guid? SecondaryMoodId1 { get; set; } 
+
+    public Guid? SecondaryMoodId2 { get; set; } 
 }

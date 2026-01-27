@@ -7,6 +7,7 @@ public class AppDbContext : DbContext
 {
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<JournalEntry> Journal { get; set; } = null!;
+    public DbSet<Mood> Moods { get; set; }
 
     private readonly string _dbPath;
 

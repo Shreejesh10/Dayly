@@ -2,6 +2,7 @@
 using Dayly.Models;
 using Dayly.Entities;
 using Dayly.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Dayly.Service;
 
@@ -9,6 +10,7 @@ public class JournalService : IJournalService
 {
     private readonly AppDbContext _dbContext;
     private readonly IAuthService _authService;
+
     public event Action? OnChange;
 
     public JournalService(AppDbContext dbContext, IAuthService authService)
@@ -17,7 +19,7 @@ public class JournalService : IJournalService
         _authService = authService;
     }
 
-    public async Task<ServiceResult<bool>> AddEntry(string content)
+    public async Task<ServiceResult<bool>> AddEntry(string content, Guid primaryMoodId, Guid? secondaryMoodId1 = null, Guid? secondaryMoodId2 = null)
     {
         try
         {
@@ -27,25 +29,76 @@ public class JournalService : IJournalService
                 return ServiceResult<bool>.FailureResult("User not authenticated.");
             }
 
-            var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty);
-            var wordCount = plainText.Split(new char[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            if (primaryMoodId == Guid.Empty)
+            {
+                return ServiceResult<bool>.FailureResult("Please select a primary mood.");
+            }
 
-            var JournalEntry = new JournalEntry
+            var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(plainText))
+            {
+                return ServiceResult<bool>.FailureResult("Journal entry cannot be empty");
+            }
+
+            var wordCount = plainText.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+
+            if (wordCount > 10)
+            {
+                return ServiceResult<bool>.FailureResult("Journal entry exceeds the maximum word limit of 10 words.");
+            }
+
+            var today = DateTime.UtcNow.Date;
+            var alreadyExists = await _dbContext.Journal.AnyAsync(j =>
+            j.UserId == currentUser.Id && j.EntryDate.Date == today
+            );
+
+            if (alreadyExists)
+            {
+                return ServiceResult<bool>.FailureResult("You already wrote a journal for today");
+            }
+
+            var journalEntry = new JournalEntry
             {
                 Content = content,
                 WordCount = wordCount,
                 EntryDate = DateTime.UtcNow,
-                UserId = currentUser.Id,
+                UserId = currentUser.Id
             };
 
-            _dbContext.Journal.Add(JournalEntry);
+            _dbContext.Journal.Add(journalEntry);
             await _dbContext.SaveChangesAsync();
+
+            //var yesterday = today.AddDays(-1);
+
+            //var streakManagement = await _dbContext.Journal.AnyAsync(j =>
+            //j.UserId == currentUser.Id && j.EntryDate.Date == yesterday
+            //);
+
+            //if (streakManagement)
+            //{
+            //    currentUser.CurrentStreak += 1;
+            //}
+            //else
+            //{
+            //    currentUser.CurrentStreak = 1;
+            //}
+
+            //if (currentUser.CurrentStreak > currentUser.LongestStreak)
+            //{
+            //    currentUser.LongestStreak = currentUser.CurrentStreak;
+            //}
+
+            //_dbContext.Users.Update(currentUser);
+            //await _dbContext.SaveChangesAsync();
+
+                OnChange?.Invoke();
 
             return ServiceResult<bool>.SuccessResult(true);
         }
         catch (Exception ex)
         {
-            return ServiceResult<bool>.FailureResult($"Error adding journal entry: {ex.Message}");
+            var innerMessage = ex.InnerException?.Message ?? ex.Message;
+            return ServiceResult<bool>.FailureResult($"Error adding journal entry: {innerMessage}");
         }
     }
 
@@ -64,4 +117,3 @@ public class JournalService : IJournalService
         throw new NotImplementedException();
     }
 }
-

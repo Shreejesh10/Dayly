@@ -26,6 +26,8 @@ namespace Dayly
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddSonner();
             builder.Services.AddScoped<IJournalService, JournalService>();
+            builder.Services.AddScoped<IMoodService, MoodService>();
+            builder.Services.AddScoped<ThemeService>();
 
 #endif
             var app = builder.Build();
