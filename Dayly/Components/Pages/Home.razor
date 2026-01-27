@@ -1,4 +1,5 @@
-﻿@page "/home"
+﻿
+@page "/home"
 
 @inject IJSRuntime JS
 @inject IJournalService JournalService
@@ -6,6 +7,8 @@
 @inject IAuthService AuthService
 @inject IMoodService MoodService
 @inject NavigationManager Navigation
+@inject ITagService TagService
+
 
 
 <div class="home-container">
@@ -20,6 +23,7 @@
 
         <ERPDropDownItems Label="Primary Mood"
                           IsRequired="true"
+                          AllMoods="@moods"
                           Placeholder="What are you feeling now"
                           SelectedMood="@selectedPrimaryMood"
                           SelectedMoodChanged="@((mood) => selectedPrimaryMood = mood)"
@@ -28,6 +32,7 @@
             <ERPDropDownItems Label="Secondary Mood 1"
                               IsRequired="true"
                               Placeholder="What are you feeling now"
+                              AllMoods="@moods"
                               SelectedMood="@selectedSecondaryMood1"
                               SelectedMoodChanged="@((mood) => selectedSecondaryMood1 = mood)" 
                               ExcludeMoodIds="@GetExcludedMoodsForSecondary1()"
@@ -37,10 +42,28 @@
             <ERPDropDownItems Label="Secondary Mood 2"
                               IsRequired="true"
                               Placeholder="What are you feeling now"
+                              AllMoods="@moods"
                               SelectedMood="@selectedSecondaryMood2"
                               SelectedMoodChanged="@((mood) => selectedSecondaryMood2 = mood)"
                               ExcludeMoodIds="@GetExcludedMoodsForSecondary2()"/>
         </div>
+        <div style="margin-top: 16px;">
+            <label class="mood-label">Tags</label>
+
+            <div class="tag-container">
+                @if (tags != null)
+                {
+                    @foreach (var tag in tags)
+                    {
+                        <span class="tag-chip @(selectedTagIds.Contains(tag.Id) ? "selected" : "")"
+                              @onclick="() => ToggleTag(tag.Id)">
+                            @tag.Name
+                        </span>
+                    }
+                }
+            </div>
+        </div>
+
 
     </ActionDialogBox>
     <div class="home-title">
@@ -88,6 +111,9 @@
     private MoodViewModel? selectedPrimaryMood;
     private MoodViewModel? selectedSecondaryMood1;
     private MoodViewModel? selectedSecondaryMood2;
+
+    private List<Guid> selectedTagIds = new();
+    private List<PreTag>? tags;
 
 
 
@@ -151,7 +177,8 @@
                 HtmlContent,
                 selectedPrimaryMood.Id,
                 selectedSecondaryMood1?.Id,
-                selectedSecondaryMood2?.Id
+                selectedSecondaryMood2?.Id,
+                selectedTagIds
             );
 
             if (result.Success)
@@ -163,6 +190,9 @@
                 selectedPrimaryMood = null;
                 selectedSecondaryMood1 = null;
                 selectedSecondaryMood2 = null;
+
+                selectedTagIds.Clear();
+
             }
             else
             {
@@ -185,14 +215,25 @@
         selectedPrimaryMood = null;
         selectedSecondaryMood1 = null;
         selectedSecondaryMood2 = null;
+        selectedTagIds.Clear();
+
     }
 
     protected override async Task OnInitializedAsync()
     {
         currentuser = AuthService.GetCurrentUser();
         await LoadMoods();
+		await LoadTags();
     }
 
+    private async Task LoadTags()
+    {
+        var result = await TagService.GetAllTags();
+        if (result.Success && result.Data != null)
+        {
+            tags = result.Data;
+        }
+	}
     private async Task LoadMoods()
     {
         var result = await MoodService.GetAllMoods();
@@ -220,5 +261,14 @@
             excluded.Add(selectedSecondaryMood1.Id);
         return excluded;
     }
+
+    private void ToggleTag(Guid tagId)
+    {
+        if (selectedTagIds.Contains(tagId))
+            selectedTagIds.Remove(tagId);
+        else
+            selectedTagIds.Add(tagId);
+    }
+
 
 }

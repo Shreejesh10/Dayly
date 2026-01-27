@@ -8,6 +8,8 @@ public class AppDbContext : DbContext
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<JournalEntry> Journal { get; set; } = null!;
     public DbSet<Mood> Moods { get; set; }
+    public DbSet<PreTag> Tags { get; set; }
+    public DbSet<JournalEntryTag> JournalEntryTags { get; set; }
 
     private readonly string _dbPath;
 
@@ -21,5 +23,7 @@ public class AppDbContext : DbContext
     {
         optionsBuilder.UseSqlite($"Data Source={_dbPath}");
     }
+   
+
 
 }
