@@ -1,6 +1,222 @@
 ﻿@page "/viewAll"
-<h3>AllJournal</h3>
+
+@inject IJournalService JournalService
+@inject IMoodService MoodService
+@inject ITagService TagService
+@inject ToastService Toast
+
+<div class="view-all-container">
+	<div class="search-section">
+		<div class="search-container">
+			<div class="search-form">
+				<img src="@($"assets/icons/search.svg")" alt="Search Icon" class="search-icon" />
+				<input type="text"
+					   placeholder="Search for Journals"
+					   @bind="searchTerm"
+					   @bind:event="oninput"
+					   @onkeyup="HandleSearch" />
+			</div>
+		</div>
+
+		<div class="filter-section">
+			<button class="filter-btn" @onclick="ToggleFilters">
+				<img src="assets/icons/filter.svg" alt="Filter" />
+				Filters
+			</button>
+		</div>
+	</div>
+
+	@if (showFilters)
+	{
+		<div class="filters-container">
+
+			<div class="filter-row">
+				<div class="filter-item-full">
+					<label>Filter by Moods</label>
+					<div class="mood-filter-chips">
+						@if (allMoods != null)
+						{
+							@foreach (var mood in allMoods)
+							{
+								<div class="filter-chip @(selectedMoodIds.Contains(mood.Id) ? "active" : "")"
+									 @onclick="() => ToggleMoodFilter(mood.Id)">
+									@mood.Emoji @mood.Name
+								</div>
+							}
+						}
+					</div>
+				</div>
+			</div>
+
+			<div class="filter-row">
+				<div class="filter-item-full">
+					<label>Filter by Tags</label>
+					<div class="tag-filter-chips">
+						@if (allTags != null && allTags.Any())
+						{
+							@foreach (var tag in allTags)
+							{
+								<div class="filter-chip @(selectedTagIds.Contains(tag.Id) ? "active" : "")"
+									 @onclick="() => ToggleTagFilter(tag.Id)">
+									#@tag.Name
+								</div>
+							}
+						}
+						else
+						{
+							<p class="no-tags">No tags available</p>
+						}
+					</div>
+				</div>
+			</div>
+
+			<div class="filter-actions">
+				<button class="btn-clear" @onclick="ClearFilters">Clear Filters</button>
+			</div>
+		</div>
+	}
+
+	<JournalCard
+		Journals="journals"
+		AllMoods="allMoods"
+		IsLoading = "isLoading"
+		OnJournalClick="ViewJournal"/>
+</div>
 
 @code {
+	private string searchTerm = string.Empty;
+	private bool showFilters = false;
+	private bool isLoading = false;
 
+	private string sortBy = "date";
+	private bool sortDescending = true;
+
+	private List<Guid> selectedMoodIds = new();
+	private List<Guid> selectedTagIds = new();
+
+	private List<JournalEntryViewModel>? journals;
+	private List<MoodViewModel>? allMoods;
+	private List<PreTag>? allTags;
+
+	protected override async Task OnInitializedAsync()
+	{
+		await LoadInitialData();
+	}
+
+	private async Task LoadInitialData()
+	{
+		isLoading = true;
+
+		var moodResult = await MoodService.GetAllMoods();
+		if (moodResult.Success)
+		{
+			allMoods = moodResult.Data;
+		}
+
+		var tagResult = await TagService.GetAllTags();
+		if (tagResult.Success)
+		{
+			allTags = tagResult.Data;
+		}
+
+		await LoadJournals();
+
+		isLoading = false;
+	}
+
+	private async Task LoadJournals()
+	{
+		isLoading = true;
+
+		var result = await JournalService.GetAllEntries();
+		if (result.Success)
+		{
+			journals = result.Data;
+		}
+		else
+		{
+			Toast.Error(result.ErrorMessage ?? "Failed to load journals");
+		}
+
+		isLoading = false;
+	}
+
+	private async Task HandleSearch()
+	{
+		await ApplyFilters();
+	}
+
+	private void ToggleFilters()
+	{
+		showFilters = !showFilters;
+	}
+
+	private async Task ToggleMoodFilter(Guid moodId)
+	{
+		if (selectedMoodIds.Contains(moodId))
+			selectedMoodIds.Remove(moodId);
+		else
+			selectedMoodIds.Add(moodId);
+
+		await ApplyFilters();
+	}
+
+	private async Task ToggleTagFilter(Guid tagId)
+	{
+		if (selectedTagIds.Contains(tagId))
+			selectedTagIds.Remove(tagId);
+		else
+			selectedTagIds.Add(tagId);
+
+		await ApplyFilters();
+	}
+
+	private async Task ApplyFilters()
+	{
+		isLoading = true;
+
+		var filter = new JournalSearchFilterModel
+		{
+			SearchTerm = searchTerm,
+			MoodIds = selectedMoodIds.Any() ? selectedMoodIds : null,
+			TagIds = selectedTagIds.Any() ? selectedTagIds : null,
+			SortBy = sortBy,
+			SortDescending = sortDescending
+		};
+
+		var result = await JournalService.SearchJournals(filter);
+		if (result.Success)
+		{
+			journals = result.Data;
+		}
+		else
+		{
+			Toast.Error(result.ErrorMessage ?? "Failed to search journals");
+		}
+
+		isLoading = false;
+	}
+
+	private async Task ClearFilters()
+	{
+		searchTerm = string.Empty;
+		sortBy = "date";
+		sortDescending = true;
+		selectedMoodIds.Clear();
+		selectedTagIds.Clear();
+
+		await LoadJournals();
+	}
+
+	private void ViewJournal(Guid journalId)
+	{
+		// Navigate to journal detail page
+		// Navigation.NavigateTo($"/journal/{journalId}");
+	}
+
+	private string GetPreviewText(string content)
+	{
+		var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty);
+		return plainText.Length > 150 ? plainText.Substring(0, 150) + "..." : plainText;
+	}
 }

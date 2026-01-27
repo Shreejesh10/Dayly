@@ -38,7 +38,7 @@ namespace Dayly
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 dbContext.Database.EnsureCreated();
 
-
+    
             }
             return app;
         }

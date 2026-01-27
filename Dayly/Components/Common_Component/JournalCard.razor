@@ -1,0 +1,100 @@
+﻿
+<div class="journals-container">
+    @if (IsLoading)
+    {
+        <div class="loading">Loading journals...</div>
+    }
+    else if (Journals == null || !Journals.Any())
+    {
+        <div class="no-journals">
+            <img src="assets/icons/empty.svg" alt="No journals" />
+            <p>No journals found</p>
+        </div>
+    }
+    else
+    {
+        <div class="journals-grid">
+            @foreach (var journal in Journals)
+            {
+                <div class="journal-card" @onclick="() => OnJournalClick.InvokeAsync(journal.Id)">
+                    <div class="journal-header">
+                        <h3>@journal.Title</h3>
+                        @if (journal.IsLocked)
+                        {
+                            <img src="assets/icons/lock.svg" alt="Locked" class="lock-icon" />
+                        }
+                    </div>
+
+                    <div class="journal-content">
+                        @GetPreviewText(journal.Content)
+                    </div>
+
+                    <div class="journal-meta">
+                        <div class="journal-moods">
+                            @if (AllMoods != null)
+                            {
+                                var primaryMood = AllMoods.FirstOrDefault(m => m.Id == journal.PrimaryMoodId);
+                                if (primaryMood != null)
+                                {
+                                    <span class="mood-badge primary">@primaryMood.Emoji</span>
+                                }
+
+                                if (journal.SecondaryMoodId1.HasValue)
+                                {
+                                    var sm1 = AllMoods.FirstOrDefault(m => m.Id == journal.SecondaryMoodId1.Value);
+                                    if (sm1 != null)
+                                    {
+                                        <span class="mood-badge">@sm1.Emoji</span>
+                                    }
+                                }
+
+                                if (journal.SecondaryMoodId2.HasValue)
+                                {
+                                    var sm2 = AllMoods.FirstOrDefault(m => m.Id == journal.SecondaryMoodId2.Value);
+                                    if (sm2 != null)
+                                    {
+                                        <span class="mood-badge">@sm2.Emoji</span>
+                                    }
+                                }
+                            }
+                        </div>
+
+                        <div class="journal-tags">
+                            @foreach (var tag in journal.seletedTags)
+                            {
+                                <span class="tag-badge">#@tag.Name</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="journal-footer">
+                        <span class="journal-date">
+                            @journal.CreatedAt.ToString("MMM dd, yyyy")
+                        </span>
+                        <span class="journal-wordcount">
+                            @journal.WordCount words
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<JournalEntryViewModel>? Journals { get; set; }
+    [Parameter] public List<MoodViewModel>? AllMoods { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnJournalClick { get; set; }
+
+    private string GetPreviewText(string content)
+    {
+        var plainText = System.Text.RegularExpressions.Regex
+            .Replace(content, "<.*?>", string.Empty);
+
+        return plainText.Length > 150
+            ? plainText[..150] + "..."
+            : plainText;
+    }
+}

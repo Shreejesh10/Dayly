@@ -7,6 +7,7 @@ public interface IJournalService
 {
     Task<ServiceResult<bool>> AddEntry(
         string content, 
+        string title,
         Guid primaryMoodId, 
         Guid? secondaryMoodId1 = null,
         Guid? secondaryMoodId2 = null,
@@ -15,9 +16,9 @@ public interface IJournalService
         string? password = null
         );
         
-    Task<ServiceResult<bool>> DeleteEntry(Guid entryId);
     Task<ServiceResult<List<JournalEntryViewModel>>> GetAllEntries();
-    Task<ServiceResult<List<JournalEntryViewModel>>> GetEntriesByDateRange(DateTime startDate, DateTime endDate);
+    Task<ServiceResult<List<JournalEntryViewModel>>> SearchJournals(JournalSearchFilterModel filter);
+
 
     public event Action? OnChange;
 }

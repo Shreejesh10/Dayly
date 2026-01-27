@@ -21,6 +21,7 @@ public class JournalService : IJournalService
 
     public async Task<ServiceResult<bool>> AddEntry(
         string content,
+        string title,
         Guid primaryMoodId,
         Guid? secondaryMoodId1 = null,
         Guid? secondaryMoodId2 = null, 
@@ -42,11 +43,16 @@ public class JournalService : IJournalService
                 return ServiceResult<bool>.FailureResult("Please select a primary mood.");
             }
 
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return ServiceResult<bool>.FailureResult("Journal title is required.");
+            }
+
             if (isLocked && string.IsNullOrWhiteSpace(password))
             {
                 return ServiceResult<bool>.FailureResult("Password required for locked journal");
             }
-
+            
             var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(plainText))
             {
@@ -55,7 +61,7 @@ public class JournalService : IJournalService
 
             var wordCount = plainText.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
 
-            if (wordCount > 10)
+            if (wordCount > 500)
             {
                 return ServiceResult<bool>.FailureResult("Journal entry exceeds the maximum word limit of 10 words.");
             }
@@ -73,6 +79,7 @@ public class JournalService : IJournalService
             var journalEntry = new JournalEntry
             {
                 Content = content,
+                Title = title,
                 WordCount = wordCount,
                 EntryDate = DateTime.UtcNow,
                 UserId = currentUser.Id,
@@ -81,12 +88,11 @@ public class JournalService : IJournalService
                 SecondaryMoodId1 = secondaryMoodId1,
                 SecondaryMoodId2 = secondaryMoodId2,
                 IsLocked = isLocked,
-                Password = isLocked ? password! : string.Empty
+                Password = isLocked ? BCrypt.Net.BCrypt.HashPassword(password!) : string.Empty
             };
 
 
             _dbContext.Journal.Add(journalEntry);
-            await _dbContext.SaveChangesAsync();
 
 
             if (tagIds != null && tagIds.Any())
@@ -139,16 +145,151 @@ public class JournalService : IJournalService
     {
         throw new NotImplementedException();
     }
-
-    public Task<ServiceResult<List<JournalEntryViewModel>>> GetAllEntries()
+    public async Task<ServiceResult<List<JournalEntryViewModel>>> GetAllEntries()
     {
-        throw new NotImplementedException();
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+            {
+                return ServiceResult<List<JournalEntryViewModel>>.FailureResult("User not authenticated.");
+            }
+
+            var entries = await _dbContext.Journal
+                .Where(j => j.UserId == currentUser.Id)
+                .OrderByDescending(j => j.EntryDate)
+                .Select(j => new JournalEntryViewModel
+                {
+                    Id = j.Id,
+                    Title = j.Title,
+                    Content = j.Content,
+                    WordCount = j.WordCount,
+                    CreatedAt = j.CreatedAt,
+                    UpdatedAt = j.UpdatedAt,
+                    PrimaryMoodId = j.PrimaryMoodId,
+                    SecondaryMoodId1 = j.SecondaryMoodId1,
+                    SecondaryMoodId2 = j.SecondaryMoodId2,
+                    IsLocked = j.IsLocked,
+                    seletedTags = _dbContext.JournalEntryTags
+                        .Where(jet => jet.JournalEntryId == j.Id)
+                        .Select(jet => new PreTag
+                        {
+                            Id = jet.TagId,
+
+                        })
+                        .ToList()
+                })
+                .ToListAsync();
+
+            return ServiceResult<List<JournalEntryViewModel>>.SuccessResult(entries);
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<List<JournalEntryViewModel>>.FailureResult($"Error fetching entries: {ex.Message}");
+        }
     }
 
-    public Task<ServiceResult<List<JournalEntryViewModel>>> GetEntriesByDateRange(DateTime startDate, DateTime endDate)
+    public async Task<ServiceResult<List<JournalEntryViewModel>>> SearchJournals(JournalSearchFilterModel filter)
     {
-        throw new NotImplementedException();
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+            {
+                return ServiceResult<List<JournalEntryViewModel>>.FailureResult("User not authenticated.");
+            }
+
+            var query = _dbContext.Journal
+                .Where(j => j.UserId == currentUser.Id);
+
+            // Search by title or content
+            if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+            {
+                var searchTerm = filter.SearchTerm.ToLower();
+                query = query.Where(j =>
+                    j.Title.ToLower().Contains(searchTerm) ||
+                    j.Content.ToLower().Contains(searchTerm)
+                );
+            }
+
+            // Filter by date range
+            if (filter.StartDate.HasValue)
+            {
+                query = query.Where(j => j.EntryDate.Date >= filter.StartDate.Value.Date);
+            }
+
+            if (filter.EndDate.HasValue)
+            {
+                query = query.Where(j => j.EntryDate.Date <= filter.EndDate.Value.Date);
+            }
+
+
+            if (filter.MoodIds != null && filter.MoodIds.Any())
+            {
+                query = query.Where(j =>
+                    filter.MoodIds.Contains(j.PrimaryMoodId) ||
+                    (j.SecondaryMoodId1.HasValue && filter.MoodIds.Contains(j.SecondaryMoodId1.Value)) ||
+                    (j.SecondaryMoodId2.HasValue && filter.MoodIds.Contains(j.SecondaryMoodId2.Value))
+                );
+            }
+
+            // Filter by tags
+            if (filter.TagIds != null && filter.TagIds.Any())
+            {
+                query = query.Where(j =>
+                    _dbContext.JournalEntryTags.Any(jet =>
+                        jet.JournalEntryId == j.Id &&
+                        filter.TagIds.Contains(jet.TagId)
+                    )
+                );
+            }
+
+            if (filter.IsLocked.HasValue)
+            {
+                query = query.Where(j => j.IsLocked == filter.IsLocked.Value);
+            }
+
+            query = filter.SortBy.ToLower() switch
+            {
+                "title" => filter.SortDescending
+                    ? query.OrderByDescending(j => j.Title)
+                    : query.OrderBy(j => j.Title),
+                "wordcount" => filter.SortDescending
+                    ? query.OrderByDescending(j => j.WordCount)
+                    : query.OrderBy(j => j.WordCount),
+                _ => filter.SortDescending
+                    ? query.OrderByDescending(j => j.EntryDate)
+                    : query.OrderBy(j => j.EntryDate)
+            };
+
+            var entries = await query
+                .Select(j => new JournalEntryViewModel
+                {
+                    Id = j.Id,
+                    Title = j.Title,
+                    Content = j.Content,
+                    WordCount = j.WordCount,
+                    CreatedAt = j.CreatedAt,
+                    UpdatedAt = j.UpdatedAt,
+                    PrimaryMoodId = j.PrimaryMoodId,
+                    SecondaryMoodId1 = j.SecondaryMoodId1,
+                    SecondaryMoodId2 = j.SecondaryMoodId2,
+                    IsLocked = j.IsLocked,
+                    seletedTags = _dbContext.JournalEntryTags
+                        .Where(jet => jet.JournalEntryId == j.Id)
+                        .Select(jet => new PreTag
+                        {
+                            Id = jet.TagId,
+                        })
+                        .ToList()
+                })
+                .ToListAsync();
+
+            return ServiceResult<List<JournalEntryViewModel>>.SuccessResult(entries);
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<List<JournalEntryViewModel>>.FailureResult($"Error searching journals: {ex.Message}");
+        }
     }
-
-
 }

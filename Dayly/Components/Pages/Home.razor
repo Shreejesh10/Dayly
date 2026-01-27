@@ -16,10 +16,19 @@
                      Title="Give extra information on the journal"
                      ConfirmText="Save Journal"
                      CancelText="Cancel"
-                     IsConfirmDisabled="@(selectedPrimaryMood == null)"
+                     IsConfirmDisabled="@(selectedPrimaryMood == null|| string.IsNullOrWhiteSpace(journalTitle))"
                      OnConfirm="Save"
                      OnCancel="Cancel"
                      OnClose="Cancel">
+
+        <div style="margin-bottom: 16px;">
+            <label class="mood-label">Title</label>
+
+            <input type="text"
+                   class="password-input"
+                   placeholder="Enter title for the journal"
+                   @bind="journalTitle" />
+        </div>
 
         <ERPDropDownItems Label="Primary Mood"
                           IsRequired="true"
@@ -57,7 +66,7 @@
                     {
                         <span class="tag-chip @(selectedTagIds.Contains(tag.Id) ? "selected" : "")"
                               @onclick="() => ToggleTag(tag.Id)">
-                            @tag.Name
+                            #@tag.Name
                         </span>
                     }
                 }
@@ -109,9 +118,10 @@
 
 @code {
     private string HtmlContent = string.Empty;
+    private string journalTitle = string.Empty;
     private bool isSaving = false;
     private bool showMoodDialog = false;
-    private Guid? selectedMoodId = null; // Add this field to store the selected mood
+    private Guid? selectedMoodId = null; 
 
     private UserViewModel? currentuser = null;
 
@@ -123,6 +133,7 @@
     private List<Guid> selectedTagIds = new();
     private List<PreTag>? tags;
     private string? journalPassword;
+
 
 
 
@@ -174,7 +185,7 @@
 
     private async Task Save()
     {
-        if (selectedPrimaryMood == null)
+        if (selectedPrimaryMood == null || string.IsNullOrWhiteSpace(journalTitle))
             return;
 
         showMoodDialog = false;
@@ -184,6 +195,7 @@
         {
             var result = await JournalService.AddEntry(
                 HtmlContent,
+                journalTitle,
                 selectedPrimaryMood.Id,
                 selectedSecondaryMood1?.Id,
                 selectedSecondaryMood2?.Id,
@@ -230,6 +242,7 @@
         selectedSecondaryMood2 = null;
         selectedTagIds.Clear();
         journalPassword = null;
+     
 
 
     }

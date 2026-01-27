@@ -1,0 +1,166 @@
+/* Page Container */
+.view-all-container {
+    background-color: var(--bg);
+    min-height: 100vh;
+    padding: 64px 16px 32px;
+}
+.search-section {
+    max-width: 1000px;
+    margin: 0 auto 24px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-container {
+    flex: 1;
+}
+
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+    padding: 14px 18px;
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+
+.search-icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.7;
+}
+
+.search-form input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 15px;
+    color: var(--text);
+}
+
+    .search-form input::placeholder {
+        color: var(--label);
+    }
+
+.filter-section {
+    display: flex;
+}
+
+.filter-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--dialog);
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+    .filter-btn:hover {
+        background: var(--hover-bg);
+    }
+
+    .filter-btn img {
+        width: 16px;
+        height: 16px;
+    }
+.filters-container {
+    max-width: 1000px;
+    margin: 0 auto 32px;
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.06);
+}
+
+.filter-row {
+    margin-bottom: 18px;
+}
+
+.filter-item-full {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+    .filter-item-full label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--label);
+    }
+.mood-filter-chips,
+.tag-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: var(--bg);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+    .filter-chip:hover {
+        background: rgba(79,70,229,0.12);
+    }
+
+    .filter-chip.active {
+        background: #4f46e5;
+        color: white;
+    }
+
+.no-tags {
+    font-size: 13px;
+    color: var(--label);
+}
+.filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.btn-clear {
+    background: transparent;
+    border: 1px solid rgba(0,0,0,0.12);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.no-journals {
+    text-align: center;
+    color: var(--label);
+    padding: 40px 0;
+}
+
+    .no-journals img {
+        width: 160px;
+        margin-bottom: 12px;
+    }
+
+@media (max-width: 768px) {
+    .search-section {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
