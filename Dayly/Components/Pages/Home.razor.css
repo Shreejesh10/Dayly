@@ -113,6 +113,14 @@
         color: #ffffff;
         box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
     }
+.password-input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
 
 @media (max-width: 768px) {
     .tag-chip {

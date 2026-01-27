@@ -11,7 +11,8 @@ public interface IJournalService
         Guid? secondaryMoodId1 = null,
         Guid? secondaryMoodId2 = null,
         List<Guid>? tagIds = null ,
-        bool isLocked = false
+        bool isLocked = false,
+        string? password = null
         );
         
     Task<ServiceResult<bool>> DeleteEntry(Guid entryId);

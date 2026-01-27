@@ -20,7 +20,6 @@ public class JournalEntry
 
     public Guid UserId { get; set; } // for foreignkey
 
-    // Mood tracking
     [Required]
     public Guid PrimaryMoodId { get; set; }
 
@@ -29,4 +28,6 @@ public class JournalEntry
     public Guid? SecondaryMoodId2 { get; set; }
 
     public bool IsLocked { get; set; } = false;
+
+    public string Password { get; set; } = string.Empty;
 }

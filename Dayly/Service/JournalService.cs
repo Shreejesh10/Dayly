@@ -25,7 +25,8 @@ public class JournalService : IJournalService
         Guid? secondaryMoodId1 = null,
         Guid? secondaryMoodId2 = null, 
         List<Guid>? tagIds = null,
-        bool isLocked = false
+        bool isLocked = false,
+        string? password = null
         )
     {
         try
@@ -39,6 +40,11 @@ public class JournalService : IJournalService
             if (primaryMoodId == Guid.Empty)
             {
                 return ServiceResult<bool>.FailureResult("Please select a primary mood.");
+            }
+
+            if (isLocked && string.IsNullOrWhiteSpace(password))
+            {
+                return ServiceResult<bool>.FailureResult("Password required for locked journal");
             }
 
             var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty).Trim();
@@ -74,7 +80,8 @@ public class JournalService : IJournalService
                 PrimaryMoodId = primaryMoodId,
                 SecondaryMoodId1 = secondaryMoodId1,
                 SecondaryMoodId2 = secondaryMoodId2,
-                IsLocked = isLocked
+                IsLocked = isLocked,
+                Password = isLocked ? password! : string.Empty
             };
 
 

@@ -64,6 +64,14 @@
             </div>
         </div>
 
+        <div style="margin-top: 16px;">
+            <label class="mood-label">Lock Journal (Optional)</label>
+
+            <input type="password"
+                   class="password-input"
+                   placeholder="Enter password to lock journal"
+                   @bind="journalPassword" />
+        </div>
 
     </ActionDialogBox>
     <div class="home-title">
@@ -114,6 +122,7 @@
 
     private List<Guid> selectedTagIds = new();
     private List<PreTag>? tags;
+    private string? journalPassword;
 
 
 
@@ -178,7 +187,9 @@
                 selectedPrimaryMood.Id,
                 selectedSecondaryMood1?.Id,
                 selectedSecondaryMood2?.Id,
-                selectedTagIds
+                selectedTagIds,
+                !string.IsNullOrWhiteSpace(journalPassword),
+                journalPassword
             );
 
             if (result.Success)
@@ -192,6 +203,8 @@
                 selectedSecondaryMood2 = null;
 
                 selectedTagIds.Clear();
+                journalPassword = null;
+
 
             }
             else
@@ -216,6 +229,8 @@
         selectedSecondaryMood1 = null;
         selectedSecondaryMood2 = null;
         selectedTagIds.Clear();
+        journalPassword = null;
+
 
     }
 
