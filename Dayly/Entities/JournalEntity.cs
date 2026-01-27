@@ -26,5 +26,7 @@ public class JournalEntry
 
     public Guid? SecondaryMoodId1 { get; set; } 
 
-    public Guid? SecondaryMoodId2 { get; set; } 
+    public Guid? SecondaryMoodId2 { get; set; }
+
+    public bool IsLocked { get; set; } = false;
 }

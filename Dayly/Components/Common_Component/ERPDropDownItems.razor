@@ -1,10 +1,9 @@
-﻿@using Dayly.Service
-@inject IMoodService MoodService
+﻿@inject IMoodService MoodService
 
 <div class="mood-selector-container">
 	<label class="mood-label">
 		@Label
-		@if (IsRequired)
+		@if (Label == "Primary Mood")
 		{
 			<span class="required">*</span>
 		}
@@ -19,7 +18,11 @@
 		@if (isOpen)
 		{
 			<div class="mood-menu">
-				@if (moods == null || !moods.Any())
+				@if (isLoading)
+				{
+					<div class="mood-empty">Loading moods...</div>
+				}
+				else if (GetAvailableMoods() == null || !GetAvailableMoods().Any())
 				{
 					<div class="mood-empty">No moods available</div>
 				}
@@ -51,26 +54,43 @@
 	[Parameter] public string Placeholder { get; set; } = "Select a mood";
 	[Parameter] public string? ErrorMessage { get; set; }
 	[Parameter] public List<Guid>? ExcludeMoodIds { get; set; }
+	[Parameter] public List<MoodViewModel>? AllMoods { get; set; }
 
 	private List<MoodViewModel>? moods;
 	private bool isOpen;
+	private bool isLoading = false;
 
-	protected override async Task OnInitializedAsync()
+	protected override async Task OnParametersSetAsync()
 	{
-		await LoadMoods();
+		if (AllMoods != null)
+		{
+			moods = AllMoods;
+		}
+		else if (moods == null)
+		{
+			await LoadMoods();
+		}
 	}
 
 	private async Task LoadMoods()
 	{
+		if (moods != null) return;
+
+		isLoading = true;
 		var result = await MoodService.GetAllMoods();
 		if (result.Success && result.Data != null)
 		{
 			moods = result.Data;
 		}
+		isLoading = false;
 	}
 
-	private void Toggle()
+	private async Task Toggle()
 	{
+		if (!isOpen && moods == null)
+		{
+			await LoadMoods();
+		}
 		isOpen = !isOpen;
 	}
 
@@ -79,6 +99,7 @@
 		SelectedMood = mood;
 		isOpen = false;
 		await SelectedMoodChanged.InvokeAsync(mood);
+		StateHasChanged();
 	}
 
 	private string GetDisplayText()

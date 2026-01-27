@@ -19,7 +19,14 @@ public class JournalService : IJournalService
         _authService = authService;
     }
 
-    public async Task<ServiceResult<bool>> AddEntry(string content, Guid primaryMoodId, Guid? secondaryMoodId1 = null, Guid? secondaryMoodId2 = null)
+    public async Task<ServiceResult<bool>> AddEntry(
+        string content,
+        Guid primaryMoodId,
+        Guid? secondaryMoodId1 = null,
+        Guid? secondaryMoodId2 = null, 
+        List<Guid>? tagIds = null,
+        bool isLocked = false
+        )
     {
         try
         {
@@ -62,11 +69,30 @@ public class JournalService : IJournalService
                 Content = content,
                 WordCount = wordCount,
                 EntryDate = DateTime.UtcNow,
-                UserId = currentUser.Id
+                UserId = currentUser.Id,
+
+                PrimaryMoodId = primaryMoodId,
+                SecondaryMoodId1 = secondaryMoodId1,
+                SecondaryMoodId2 = secondaryMoodId2,
+                IsLocked = isLocked
             };
+
 
             _dbContext.Journal.Add(journalEntry);
             await _dbContext.SaveChangesAsync();
+
+
+            if (tagIds != null && tagIds.Any())
+            {
+                var journalTags = tagIds.Select(tagId => new JournalEntryTag
+                {
+                    JournalEntryId = journalEntry.Id,
+                    TagId = tagId
+                });
+
+                await _dbContext.JournalEntryTags.AddRangeAsync(journalTags);
+                await _dbContext.SaveChangesAsync();
+            }
 
             //var yesterday = today.AddDays(-1);
 
@@ -91,7 +117,7 @@ public class JournalService : IJournalService
             //_dbContext.Users.Update(currentUser);
             //await _dbContext.SaveChangesAsync();
 
-                OnChange?.Invoke();
+            OnChange?.Invoke();
 
             return ServiceResult<bool>.SuccessResult(true);
         }
@@ -116,4 +142,6 @@ public class JournalService : IJournalService
     {
         throw new NotImplementedException();
     }
+
+
 }

@@ -1,7 +1,8 @@
-﻿using Dayly.Data;
+﻿using Blazor.Sonner.Extensions;
+using Dayly.Data;
 using Dayly.Service;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Blazor.Sonner.Extensions;
 
 namespace Dayly
 {
@@ -27,6 +28,7 @@ namespace Dayly
             builder.Services.AddSonner();
             builder.Services.AddScoped<IJournalService, JournalService>();
             builder.Services.AddScoped<IMoodService, MoodService>();
+            builder.Services.AddScoped<ITagService, TagService>();
             builder.Services.AddScoped<ThemeService>();
 
 #endif
