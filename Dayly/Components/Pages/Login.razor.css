@@ -1,4 +1,4 @@
-/* Full screen center */
+
 .login-container {
     min-height: 100vh;
     display: flex;
@@ -17,7 +17,7 @@
     margin-bottom: 20px;
 }
 
-/* Card */
+
 .login-form {
     width: 100%;
     max-width: 380px;
@@ -26,7 +26,7 @@
     background: var(--bg);
 }
 
-/* Header */
+
 .login-header {
     margin-left: 8px;
     font-size: 22px;
@@ -34,7 +34,7 @@
     color: var(--text);
 }
 
-/* Input group */
+
 .form-field {
     display: flex;
     flex-direction: column;
@@ -48,7 +48,7 @@
         color: var(--label);
     }
 
-    /* Inputs */
+
     .form-field input {
         padding: 12px 14px;
         border-radius: 10px;
@@ -64,7 +64,7 @@
             border-color: var(--dialog);
         }
 
-/* Login button */
+
 .login-btn {
     width: 100%;
     margin-top: 10px;
@@ -88,7 +88,7 @@
         transform: scale(0.98);
     }
 
-/* Register link */
+
 .register-nav {
     display: block;
     margin-top: 18px;
