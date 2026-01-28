@@ -1,7 +1,254 @@
 ﻿@page "/analytics"
 
-<h3>Analytics</h3>
+@inject IAnalyticsService AnalyticsService
+@inject ToastService Toast
+@inject IJSRuntime JS
+
+<div class="analytics-container">
+	<div class="analytics-header">
+		<h1>Analytics Dashboard</h1>
+
+		<div class="export-section">
+			<div class="date-filters">
+				<input type="date" @bind="exportStartDate" class="date-input" />
+				<span style="color: var(--text);">to</span>
+				<input type="date" @bind="exportEndDate" class="date-input" />
+			</div>
+			<button class="btn-export" @onclick="ExportToPdf" disabled="@isExporting">
+				@if (isExporting)
+				{
+					<span>Exporting...</span>
+				}
+				else
+				{
+					<img src="assets/icons/download.svg" alt="Export" />
+					<span>Export PDF</span>
+				}
+			</button>
+		</div>
+	</div>
+
+	@if (isLoading)
+	{
+		<div class="loading-state">
+			<p>Loading analytics...</p>
+		</div>
+	}
+	else if (analytics != null)
+	{
+		<!-- Stats Overview -->
+		<div class="stats-grid">
+			<div class="stat-card">
+				<div class="stat-icon">📊</div>
+				<div class="stat-content">
+					<span class="stat-label">Total Entries</span>
+					<span class="stat-value">@analytics.TotalEntries</span>
+				</div>
+			</div>
+
+			<div class="stat-card">
+				<div class="stat-icon">🔥</div>
+				<div class="stat-content">
+					<span class="stat-label">Current Streak</span>
+					<span class="stat-value">@analytics.CurrentStreak days</span>
+				</div>
+			</div>
+
+			<div class="stat-card">
+				<div class="stat-icon">🏆</div>
+				<div class="stat-content">
+					<span class="stat-label">Longest Streak</span>
+					<span class="stat-value">@analytics.LongestStreak days</span>
+				</div>
+			</div>
+
+			<div class="stat-card">
+				<div class="stat-icon">📝</div>
+				<div class="stat-content">
+					<span class="stat-label">Avg Word Count</span>
+					<span class="stat-value">@analytics.AverageWordCount</span>
+				</div>
+			</div>
+
+			<div class="stat-card">
+				<div class="stat-icon">❌</div>
+				<div class="stat-content">
+					<span class="stat-label">Missed Days</span>
+					<span class="stat-value">@analytics.MissedDays</span>
+				</div>
+			</div>
+
+			@if (analytics.MostFrequentMood != null)
+			{
+				<div class="stat-card">
+					<div class="stat-icon">@analytics.MostFrequentMood.Emoji</div>
+					<div class="stat-content">
+						<span class="stat-label">Most Frequent Mood</span>
+						<span class="stat-value">@analytics.MostFrequentMood.MoodName (@analytics.MostFrequentMood.Percentage%)</span>
+					</div>
+				</div>
+			}
+		</div>
+
+		<!-- Charts Section -->
+		<div class="charts-section">
+			<!-- Missed Days Calendar -->
+			<div class="chart-card full-width">
+				<h3>Missed Days Calendar</h3>
+				<canvas id="missedDaysCalendar"></canvas>
+			</div>
+
+			<!-- Mood Distribution -->
+			<div class="chart-card">
+				<h3>Mood Distribution</h3>
+				<canvas id="moodChart"></canvas>
+			</div>
+
+			<!-- Tag Distribution -->
+			<div class="chart-card">
+				<h3>Most Used Tags</h3>
+				<canvas id="tagChart"></canvas>
+			</div>
+
+			<!-- Word Count Trends -->
+			<div class="chart-card full-width">
+				<h3>Word Count Trends</h3>
+				<canvas id="wordCountChart"></canvas>
+			</div>
+		</div>
+	}
+</div>
 
 @code {
+	private AnalyticsDataModel? analytics;
+	private bool isLoading = false;
+	private bool isExporting = false;
 
+	private DateTime exportStartDate = DateTime.UtcNow.AddMonths(-1);
+	private DateTime exportEndDate = DateTime.UtcNow;
+
+	protected override async Task OnInitializedAsync()
+	{
+		await LoadAnalytics();
+	}
+
+	private async Task LoadAnalytics()
+	{
+		isLoading = true;
+
+		var result = await AnalyticsService.GetAnalytics();
+		if (result.Success)
+		{
+			analytics = result.Data;
+		}
+		else
+		{
+			Toast.Error(result.ErrorMessage ?? "Failed to load analytics");
+		}
+
+		isLoading = false;
+		StateHasChanged();
+
+		if (analytics != null)
+		{
+			await Task.Delay(50);
+			await RenderCharts();
+		}
+	}
+
+	private async Task RenderCharts()
+	{
+		if (analytics == null) return;
+
+		try
+		{
+			// Missed Days Calendar (Heatmap)
+			var missedDaysData = GetMissedDaysCalendarData();
+			await JS.InvokeVoidAsync("renderMissedDaysCalendar", "missedDaysCalendar", missedDaysData);
+
+			// Mood Distribution (Pie Chart)
+			if (analytics.MoodDistribution.Any())
+			{
+				await JS.InvokeVoidAsync("renderPieChart", "moodChart",
+					analytics.MoodDistribution.Keys.ToArray(),
+					analytics.MoodDistribution.Values.ToArray(),
+					"Mood Distribution");
+			}
+
+			// Tag Distribution (Bar Chart)
+			if (analytics.TagDistribution.Any())
+			{
+				var topTags = analytics.TagDistribution.Take(10).ToDictionary(x => x.Key, x => x.Value);
+				await JS.InvokeVoidAsync("renderBarChart", "tagChart",
+					topTags.Keys.ToArray(),
+					topTags.Values.ToArray(),
+					"Top 10 Tags");
+			}
+
+			// Word Count Trends (Line Chart)
+			if (analytics.WordCountTrends.Any())
+			{
+				await JS.InvokeVoidAsync("renderLineChart", "wordCountChart",
+					analytics.WordCountTrends.Select(t => t.Date).ToArray(),
+					analytics.WordCountTrends.Select(t => t.AverageWordCount).ToArray(),
+					"Word Count Trends");
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.Error.WriteLine($"Chart rendering error: {ex.Message}");
+		}
+	}
+
+	private object GetMissedDaysCalendarData()
+	{
+		if (analytics == null) return new { };
+
+		var today = DateTime.UtcNow.Date;
+		var startDate = today.AddMonths(-3); // Last 3 months
+
+		var calendarData = new List<object>();
+
+		for (var date = startDate; date <= today; date = date.AddDays(1))
+		{
+			var isMissed = analytics.MissedDates.Any(d => d.Date == date);
+			var hasEntry = !isMissed;
+
+			calendarData.Add(new
+			{
+				date = date.ToString("yyyy-MM-dd"),
+				value = hasEntry ? 1 : 0,
+				label = hasEntry ? "Entry" : "Missed"
+			});
+		}
+
+		return calendarData;
+	}
+
+	private async Task ExportToPdf()
+	{
+		if (exportStartDate > exportEndDate)
+		{
+			Toast.Error("Start date must be before end date");
+			return;
+		}
+
+		isExporting = true;
+
+		var result = await AnalyticsService.ExportJournalsToPdf(exportStartDate, exportEndDate);
+
+		if (result.Success && result.Data != null)
+		{
+			// Download file
+			var fileName = $"Journals_{exportStartDate:yyyyMMdd}_to_{exportEndDate:yyyyMMdd}.txt";
+			await JS.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(result.Data));
+			Toast.Success("Journals exported successfully!");
+		}
+		else
+		{
+			Toast.Error(result.ErrorMessage ?? "Failed to export journals");
+		}
+
+		isExporting = false;
+	}
 }

@@ -1,4 +1,4 @@
-/* Sidebar */
+
 .sidebar {
     width: 270px;
     height: calc(100vh - 40px);
@@ -13,7 +13,6 @@
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
 }
 
-/* Sidebar Header */
 .sidebar-header {
     display: flex;
     align-items: center;
@@ -34,7 +33,6 @@
     color: var(--sidebar-title);
 }
 
-/* Section Titles */
 .section-title {
     font-size: 0.7rem;
     letter-spacing: 0.08em;
@@ -43,7 +41,6 @@
     margin: 18px 0 10px 6px;
 }
 
-/* Navigation Links */
 .nav-link {
     display: flex;
     align-items: center;

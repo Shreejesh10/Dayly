@@ -214,7 +214,6 @@
 					}
 				</div>
 
-				<!-- Tags Section -->
 				@if (selectedJournal.seletedTags != null && selectedJournal.seletedTags.Any())
 				{
 					<div class="detail-section">
@@ -228,7 +227,6 @@
 					</div>
 				}
 
-				<!-- Meta Info -->
 				<div class="detail-section">
 					<div class="meta-info">
 						<div class="meta-item">
@@ -248,7 +246,6 @@
 					</div>
 				</div>
 
-				<!-- Action Buttons (Edit/Delete - Only for Today's Journal) -->
 				@if (IsTodaysJournal() && !isEditing)
 				{
 					<div class="detail-actions">
@@ -266,7 +263,6 @@
 		}
 	</ActionDialogBox>
 
-	<!-- Delete Confirmation Dialog -->
 	<ActionDialogBox IsVisible="@showDeleteConfirmation"
 					 Title="Delete Journal?"
 					 ConfirmText="Delete"

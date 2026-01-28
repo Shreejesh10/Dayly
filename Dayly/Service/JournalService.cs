@@ -24,57 +24,51 @@ public class JournalService : IJournalService
         string title,
         Guid primaryMoodId,
         Guid? secondaryMoodId1 = null,
-        Guid? secondaryMoodId2 = null, 
+        Guid? secondaryMoodId2 = null,
         List<Guid>? tagIds = null,
         bool isLocked = false,
         string? password = null
-        )
+    )
     {
         try
         {
             var currentUser = _authService.GetCurrentUser();
             if (currentUser == null)
-            {
                 return ServiceResult<bool>.FailureResult("User not authenticated.");
-            }
 
             if (primaryMoodId == Guid.Empty)
-            {
                 return ServiceResult<bool>.FailureResult("Please select a primary mood.");
-            }
 
             if (string.IsNullOrWhiteSpace(title))
-            {
                 return ServiceResult<bool>.FailureResult("Journal title is required.");
-            }
 
             if (isLocked && string.IsNullOrWhiteSpace(password))
-            {
-                return ServiceResult<bool>.FailureResult("Password required for locked journal");
-            }
-            
-            var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(plainText))
-            {
-                return ServiceResult<bool>.FailureResult("Journal entry cannot be empty");
-            }
+                return ServiceResult<bool>.FailureResult("Password required for locked journal.");
 
-            var wordCount = plainText.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            var plainText = System.Text.RegularExpressions.Regex
+                .Replace(content, "<.*?>", string.Empty)
+                .Trim();
+
+            if (string.IsNullOrWhiteSpace(plainText))
+                return ServiceResult<bool>.FailureResult("Journal entry cannot be empty.");
+
+            var wordCount = plainText.Split(
+                new[] { ' ', '\n', '\r', '\t' },
+                StringSplitOptions.RemoveEmptyEntries
+            ).Length;
 
             if (wordCount > 500)
-            {
-                return ServiceResult<bool>.FailureResult("Journal entry exceeds the maximum word limit of 10 words.");
-            }
+                return ServiceResult<bool>.FailureResult("Journal entry exceeds the maximum word limit of 500 words.");
 
             var today = DateTime.UtcNow.Date;
-            var alreadyExists = await _dbContext.Journal.AnyAsync(j =>
-            j.UserId == currentUser.Id && j.EntryDate.Date == today
+
+            bool alreadyExists = await _dbContext.Journal.AnyAsync(j =>
+                j.UserId == currentUser.Id &&
+                j.EntryDate.Date == today
             );
 
             if (alreadyExists)
-            {
-                return ServiceResult<bool>.FailureResult("You already wrote a journal for today");
-            }
+                return ServiceResult<bool>.FailureResult("You already wrote a journal for today.");
 
             var journalEntry = new JournalEntry
             {
@@ -83,18 +77,20 @@ public class JournalService : IJournalService
                 WordCount = wordCount,
                 EntryDate = DateTime.UtcNow,
                 UserId = currentUser.Id,
-
                 PrimaryMoodId = primaryMoodId,
                 SecondaryMoodId1 = secondaryMoodId1,
                 SecondaryMoodId2 = secondaryMoodId2,
                 IsLocked = isLocked,
-                Password = isLocked ? BCrypt.Net.BCrypt.HashPassword(password!) : string.Empty
+                Password = isLocked
+                    ? BCrypt.Net.BCrypt.HashPassword(password!)
+                    : string.Empty
             };
-
 
             _dbContext.Journal.Add(journalEntry);
 
-
+            // =======================
+            // TAGS
+            // =======================
             if (tagIds != null && tagIds.Any())
             {
                 var journalTags = tagIds.Select(tagId => new JournalEntryTag
@@ -104,52 +100,59 @@ public class JournalService : IJournalService
                 });
 
                 await _dbContext.JournalEntryTags.AddRangeAsync(journalTags);
-                await _dbContext.SaveChangesAsync();
             }
 
-            //var yesterday = today.AddDays(-1);
+            // =======================
+            // STREAK LOGIC
+            // =======================
+            var yesterday = today.AddDays(-1);
 
-            //var streakManagement = await _dbContext.Journal.AnyAsync(j =>
-            //j.UserId == currentUser.Id && j.EntryDate.Date == yesterday
-            //);
+            bool wroteYesterday = await _dbContext.Journal.AnyAsync(j =>
+                j.UserId == currentUser.Id &&
+                j.EntryDate.Date == yesterday
+            );
 
-            //if (streakManagement)
-            //{
-            //    currentUser.CurrentStreak += 1;
-            //}
-            //else
-            //{
-            //    currentUser.CurrentStreak = 1;
-            //}
+            var user = await _dbContext.Users
+                .FirstAsync(u => u.Id == currentUser.Id);
 
-            //if (currentUser.CurrentStreak > currentUser.LongestStreak)
-            //{
-            //    currentUser.LongestStreak = currentUser.CurrentStreak;
-            //}
+            if (wroteYesterday)
+                user.CurrentStreak += 1;
+            else
+                user.CurrentStreak = 1;
 
-            //_dbContext.Users.Update(currentUser);
-            //await _dbContext.SaveChangesAsync();
+            if (user.CurrentStreak > user.LongestStreak)
+                user.LongestStreak = user.CurrentStreak;
+
+            _dbContext.Users.Update(user);
+
+            // SAVE EVERYTHING ONCE
+            await _dbContext.SaveChangesAsync();
+
+            // Sync AuthService user
+            currentUser.CurrentStreak = user.CurrentStreak;
+            currentUser.LongestStreak = user.LongestStreak;
 
             OnChange?.Invoke();
-
             return ServiceResult<bool>.SuccessResult(true);
         }
         catch (Exception ex)
         {
-            var innerMessage = ex.InnerException?.Message ?? ex.Message;
-            return ServiceResult<bool>.FailureResult($"Error adding journal entry: {innerMessage}");
+            var msg = ex.InnerException?.Message ?? ex.Message;
+            return ServiceResult<bool>.FailureResult($"Error adding journal entry: {msg}");
         }
     }
 
+    // =======================
+    // GET ALL
+    // =======================
     public async Task<ServiceResult<List<JournalEntryViewModel>>> GetAllEntries()
     {
         try
         {
             var currentUser = _authService.GetCurrentUser();
             if (currentUser == null)
-            {
-                return ServiceResult<List<JournalEntryViewModel>>.FailureResult("User not authenticated.");
-            }
+                return ServiceResult<List<JournalEntryViewModel>>
+                    .FailureResult("User not authenticated.");
 
             var entries = await _dbContext.Journal
                 .Where(j => j.UserId == currentUser.Id)
@@ -167,12 +170,8 @@ public class JournalService : IJournalService
                     SecondaryMoodId2 = j.SecondaryMoodId2,
                     IsLocked = j.IsLocked,
                     seletedTags = _dbContext.JournalEntryTags
-                        .Where(jet => jet.JournalEntryId == j.Id)
-                        .Select(jet => new PreTag
-                        {
-                            Id = jet.TagId,
-
-                        })
+                        .Where(t => t.JournalEntryId == j.Id)
+                        .Select(t => new PreTag { Id = t.TagId })
                         .ToList()
                 })
                 .ToListAsync();
@@ -181,9 +180,11 @@ public class JournalService : IJournalService
         }
         catch (Exception ex)
         {
-            return ServiceResult<List<JournalEntryViewModel>>.FailureResult($"Error fetching entries: {ex.Message}");
+            return ServiceResult<List<JournalEntryViewModel>>
+                .FailureResult($"Error fetching entries: {ex.Message}");
         }
     }
+
 
     public async Task<ServiceResult<List<JournalEntryViewModel>>> SearchJournals(JournalSearchFilterModel filter)
     {

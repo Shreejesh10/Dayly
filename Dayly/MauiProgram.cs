@@ -30,6 +30,7 @@ namespace Dayly
             builder.Services.AddScoped<IMoodService, MoodService>();
             builder.Services.AddScoped<ITagService, TagService>();
             builder.Services.AddScoped<ThemeService>();
+            builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 #endif
             var app = builder.Build();
