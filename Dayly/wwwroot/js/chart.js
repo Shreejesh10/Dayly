@@ -1,6 +1,6 @@
 ﻿
-window.renderPieChart = function (labels, data, title) {
-    const ctx = document.getElementById("moodChart");
+window.renderPieChart = function (canvasId, labels, data, title) {
+    const ctx = document.getElementById(canvasId);
     if (!ctx) return;
 
     // Destroy existing chart if any
@@ -242,5 +242,3 @@ window.destroyCharts = function () {
         wordCountChartInstance = null;
     }
 };
-
-

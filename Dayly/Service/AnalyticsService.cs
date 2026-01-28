@@ -20,9 +20,6 @@ public class AnalyticsService : IAnalyticsService
         _authService = authService;
     }
 
-    // =========================
-    // EXPORT JOURNALS TO PDF
-    // =========================
     public async Task<ServiceResult<byte[]>> ExportJournalsToPdf(DateTime startDate, DateTime endDate)
     {
         try
@@ -89,7 +86,6 @@ public class AnalyticsService : IAnalyticsService
                         }
                     });
 
-                    // Footer
                     page.Footer()
                         .AlignCenter()
                         .Text(text =>
@@ -108,9 +104,6 @@ public class AnalyticsService : IAnalyticsService
         }
     }
 
-    // =========================
-    // ANALYTICS DATA
-    // =========================
     public async Task<ServiceResult<AnalyticsDataModel>> GetAnalytics(
         DateTime? startDate = null,
         DateTime? endDate = null)
@@ -180,6 +173,27 @@ public class AnalyticsService : IAnalyticsService
                         Percentage = Math.Round((topMood.Value / (double)total) * 100, 1)
                     };
                 }
+            }
+
+
+            // Missed days calculation
+            if (journals.Any())
+            {
+                var firstEntryDate = journals.Min(j => j.EntryDate.Date);
+                var lastEntryDate = journals.Max(j => j.EntryDate.Date);
+                var journalDates = journals.Select(j => j.EntryDate.Date).Distinct().ToHashSet();
+
+                var missedDates = new List<DateTime>();
+                for (var date = firstEntryDate; date <= lastEntryDate; date = date.AddDays(1))
+                {
+                    if (!journalDates.Contains(date))
+                    {
+                        missedDates.Add(date);
+                    }
+                }
+
+                analytics.MissedDates = missedDates;
+                analytics.MissedDays = missedDates.Count;
             }
 
             // Word count trends

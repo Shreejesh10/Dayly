@@ -107,12 +107,6 @@
 				<canvas id="moodChart"></canvas>
 			</div>
 
-			<!-- Tag Distribution -->
-			<div class="chart-card">
-				<h3>Most Used Tags</h3>
-				<canvas id="tagChart"></canvas>
-			</div>
-
 			<!-- Word Count Trends -->
 			<div class="chart-card full-width">
 				<h3>Word Count Trends</h3>
@@ -177,6 +171,7 @@
 			if (analytics.MoodDistribution.Any())
 			{
 				await JS.InvokeVoidAsync("renderPieChart",
+					"moodChart",
 					analytics.MoodDistribution.Keys.ToArray(),
 					analytics.MoodDistribution.Values.ToArray(),
 					"Mood Distribution");
@@ -246,7 +241,7 @@
 
 		if (result.Success && result.Data != null)
 		{
-		
+
 			var fileName = $"Journals_{exportStartDate:yyyyMMdd}_to_{exportEndDate:yyyyMMdd}.pdf";
 			await JS.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(result.Data));
 
