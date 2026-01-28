@@ -141,10 +141,6 @@ public class JournalService : IJournalService
         }
     }
 
-    public Task<ServiceResult<bool>> DeleteEntry(Guid entryId)
-    {
-        throw new NotImplementedException();
-    }
     public async Task<ServiceResult<List<JournalEntryViewModel>>> GetAllEntries()
     {
         try
@@ -290,6 +286,136 @@ public class JournalService : IJournalService
         catch (Exception ex)
         {
             return ServiceResult<List<JournalEntryViewModel>>.FailureResult($"Error searching journals: {ex.Message}");
+        }
+    }
+
+    public async Task<ServiceResult<bool>> UpdateEntry(
+    Guid entryId,
+    string content,
+    string title,
+    Guid primaryMoodId,
+    Guid? secondaryMoodId1 = null,
+    Guid? secondaryMoodId2 = null)
+    {
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+            {
+                return ServiceResult<bool>.FailureResult("User not authenticated.");
+            }
+
+            var journal = await _dbContext.Journal.FirstOrDefaultAsync(j => j.Id == entryId && j.UserId == currentUser.Id);
+            if (journal == null)
+            {
+                return ServiceResult<bool>.FailureResult("Journal not found.");
+            }
+
+            // Only allow editing today's journal
+            if (journal.EntryDate.Date != DateTime.UtcNow.Date)
+            {
+                return ServiceResult<bool>.FailureResult("Only today's journal can be edited.");
+            }
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return ServiceResult<bool>.FailureResult("Journal title is required.");
+            }
+
+            var plainText = System.Text.RegularExpressions.Regex.Replace(content, "<.*?>", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(plainText))
+            {
+                return ServiceResult<bool>.FailureResult("Journal entry cannot be empty");
+            }
+
+            var wordCount = plainText.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+
+            journal.Title = title;
+            journal.Content = content;
+            journal.WordCount = wordCount;
+            journal.PrimaryMoodId = primaryMoodId;
+            journal.SecondaryMoodId1 = secondaryMoodId1;
+            journal.SecondaryMoodId2 = secondaryMoodId2;
+            journal.UpdatedAt = DateTime.UtcNow;
+
+            _dbContext.Journal.Update(journal);
+            await _dbContext.SaveChangesAsync();
+
+            OnChange?.Invoke();
+
+            return ServiceResult<bool>.SuccessResult(true);
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<bool>.FailureResult($"Error updating journal: {ex.Message}");
+        }
+    }
+
+    public async Task<ServiceResult<bool>> DeleteEntry(Guid entryId)
+    {
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+            {
+                return ServiceResult<bool>.FailureResult("User not authenticated.");
+            }
+
+            var journal = await _dbContext.Journal.FirstOrDefaultAsync(j => j.Id == entryId && j.UserId == currentUser.Id);
+            if (journal == null)
+            {
+                return ServiceResult<bool>.FailureResult("Journal not found.");
+            }
+
+            // Only allow deleting today's journal
+            if (journal.EntryDate.Date != DateTime.UtcNow.Date)
+            {
+                return ServiceResult<bool>.FailureResult("Only today's journal can be deleted.");
+            }
+
+            _dbContext.Journal.Remove(journal);
+            await _dbContext.SaveChangesAsync();
+
+            OnChange?.Invoke();
+
+            return ServiceResult<bool>.SuccessResult(true);
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<bool>.FailureResult($"Error deleting journal: {ex.Message}");
+        }
+    }
+    public async Task<ServiceResult<bool>> ValidateJournalPassword(Guid journalId, string password)
+    {
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+            {
+                return ServiceResult<bool>.FailureResult("User not authenticated.");
+            }
+
+            var journal = await _dbContext.Journal.FirstOrDefaultAsync(j => j.Id == journalId && j.UserId == currentUser.Id);
+            if (journal == null)
+            {
+                return ServiceResult<bool>.FailureResult("Journal not found.");
+            }
+
+            if (!journal.IsLocked)
+            {
+                return ServiceResult<bool>.SuccessResult(true);
+            }
+
+            // Verify password using BCrypt
+            bool isValid = BCrypt.Net.BCrypt.Verify(password, journal.Password);
+
+            return isValid
+                ? ServiceResult<bool>.SuccessResult(true)
+                : ServiceResult<bool>.FailureResult("Invalid password.");
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<bool>.FailureResult($"Error validating password: {ex.Message}");
         }
     }
 }

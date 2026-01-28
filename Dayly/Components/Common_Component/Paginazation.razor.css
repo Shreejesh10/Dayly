@@ -1,0 +1,67 @@
+/* Pagination Container */
+.pagination-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+/* Navigation Buttons (Prev / Next) */
+.pagination-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background-color: var(--card-bg);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .pagination-nav:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .pagination-nav:hover:not(:disabled) {
+        background-color: var(--hover-bg);
+    }
+.pagination-pages {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pagination-page {
+    padding: 8px 12px;
+    border-radius: 14px;
+    background-color: var(--card-bg);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    transition: all 0.2s ease;
+}
+
+    .pagination-page:hover {
+        background-color: var(--hover-bg);
+    }
+
+    .pagination-page.active,
+    .pagination-page[aria-current="page"] {
+        background-color: var(--dialog);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+.pagination-ellipsis {
+    padding: 0 6px;
+    font-size: 14px;
+    color: var(--label);
+}

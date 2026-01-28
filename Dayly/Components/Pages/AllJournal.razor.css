@@ -153,6 +153,144 @@
         margin-bottom: 12px;
     }
 
+.detail-textarea {
+    width: 100%;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background-color: var(--card-bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 320px;
+    outline: none;
+    transition: all 0.2s ease;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+}
+
+    /* Placeholder (optional but nice) */
+    .detail-textarea::placeholder {
+        color: var(--label);
+        opacity: 0.85;
+    }
+
+    /* Focus state */
+    .detail-textarea:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.18);
+        background-color: var(--card-bg);
+    }
+
+.detail-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.btn-edit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: var(--dialog);
+    color: #ffffff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+    .btn-edit img {
+        width: 16px;
+        height: 16px;
+    }
+
+    .btn-edit:hover {
+        background-color: #4f46e5;
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+    }
+
+.btn-delete {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #fff0f0;
+    color: #e02424;
+    border: 1px solid #e02424;
+    padding: 12px 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(224, 36, 36, 0.2);
+}
+
+    .btn-delete img {
+        width: 16px;
+        height: 16px;
+    }
+    .btn-delete:hover {
+        background-color: #e02424;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(224, 36, 36, 0.3);
+    }
+
+.password-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* Password Input Field */
+.password-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background-color: var(--card-bg);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    font-family: inherit;
+}
+
+    .password-input::placeholder {
+        color: var(--label);
+        opacity: 0.8;
+    }
+
+    .password-input:focus {
+        border-color: var(--dialog);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        background-color: var(--card-bg);
+    }
+
+/* Password Error Text */
+.password-error {
+    color: #e53935;
+    font-size: 13px;
+    margin: 0;
+    font-weight: 500;
+}
+
+/* Mobile tweaks */
+@media (max-width: 768px) {
+    .detail-textarea {
+        font-size: 14px;
+        padding: 14px 16px;
+        min-height: 260px;
+    }
+}
+
 @media (max-width: 768px) {
     .search-section {
         flex-direction: column;
