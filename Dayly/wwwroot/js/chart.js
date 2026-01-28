@@ -1,14 +1,6 @@
-﻿// Render Pie Chart
-console.log("charts.js loaded ✅");
-
-if (Chart && Chart.register && window['ChartMatrixController']) {
-    Chart.register(
-        window['ChartMatrixController'],
-        window['ChartMatrixElement']
-    );
-}
-window.renderPieChart = function (canvasId, labels, data, title) {
-    const ctx = document.getElementById(canvasId);
+﻿
+window.renderPieChart = function (labels, data, title) {
+    const ctx = document.getElementById("moodChart");
     if (!ctx) return;
 
     // Destroy existing chart if any
@@ -153,58 +145,49 @@ window.renderLineChart = function (canvasId, labels, data, title) {
     });
 };
 
-// Render Missed Days Calendar (Heatmap)
 window.renderMissedDaysCalendar = function (canvasId, calendarData) {
     const ctx = document.getElementById(canvasId);
     if (!ctx) return;
 
-    if (window[canvasId + 'Chart']) {
-        window[canvasId + 'Chart'].destroy();
+    // Get theme from MainLayout's .page element
+    const isDarkTheme = document.querySelector('.page')?.classList.contains('theme-dark') ?? false;
+    const textColor = isDarkTheme ? '#ccc' : '#333';
+    const gridColor = isDarkTheme ? '#2b2b2b' : '#e5e5e5';
+
+    // Destroy existing chart if it exists
+    if (window[canvasId + 'Instance']) {
+        window[canvasId + 'Instance'].destroy();
+        window[canvasId + 'Instance'] = null;
     }
 
-    // Group by week
-    const weeks = [];
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    calendarData.forEach(item => {
+    // Transform data for Chart.js
+    const labels = calendarData.map(item => {
         const date = new Date(item.date);
-        const dayOfWeek = date.getDay();
-        const weekNum = Math.floor((date - new Date(date.getFullYear(), 0, 1)) / 604800000);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    });
 
-        if (!weeks[weekNum]) {
-            weeks[weekNum] = Array(7).fill(null);
+    const data = calendarData.map(item => item.value);
+
+    // Create background colors based on value (0 = missed, 1 = completed)
+    const backgroundColors = calendarData.map(item => {
+        if (item.value === 1) {
+            return 'rgba(34, 197, 94, 0.8)'; // Green for completed
+        } else {
+            return 'rgba(239, 68, 68, 0.8)'; // Red for missed
         }
-        weeks[weekNum][dayOfWeek] = item.value;
     });
 
-    // Create matrix data for heatmap
-    const matrixData = [];
-    weeks.forEach((week, weekIndex) => {
-        week.forEach((value, dayIndex) => {
-            if (value !== null) {
-                matrixData.push({
-                    x: weekIndex,
-                    y: dayIndex,
-                    v: value
-                });
-            }
-        });
-    });
-
-    window[canvasId + 'Chart'] = new Chart(ctx, {
-        type: 'matrix',
+    window[canvasId + 'Instance'] = new Chart(ctx, {
+        type: 'bar',
         data: {
+            labels: labels,
             datasets: [{
-                label: 'Journal Entries',
-                data: matrixData,
-                backgroundColor: function (context) {
-                    const value = context.dataset.data[context.dataIndex].v;
-                    return value === 1 ? '#4CAF50' : '#ffcdd2';
-                },
-                borderColor: '#fff',
-                borderWidth: 2,
-                width: ({ chart }) => (chart.chartArea || {}).width / weeks.length - 2,
-                height: ({ chart }) => (chart.chartArea || {}).height / 7 - 2
+                label: 'Activity',
+                data: data,
+                backgroundColor: backgroundColors,
+                borderWidth: 0,
+                barPercentage: 0.9,
+                categoryPercentage: 0.9
             }]
         },
         options: {
@@ -215,38 +198,49 @@ window.renderMissedDaysCalendar = function (canvasId, calendarData) {
                     display: false
                 },
                 tooltip: {
+                    backgroundColor: isDarkTheme ? '#1a1a1a' : '#fff',
+                    titleColor: textColor,
+                    bodyColor: textColor,
+                    borderColor: gridColor,
+                    borderWidth: 1,
                     callbacks: {
-                        title: function () {
-                            return 'Journal Activity';
-                        },
                         label: function (context) {
-                            const v = context.dataset.data[context.dataIndex].v;
-                            return v === 1 ? 'Entry Written' : 'Missed Day';
+                            return context.parsed.y === 1 ? 'Entry Created' : 'Missed';
                         }
                     }
                 }
             },
             scales: {
                 x: {
-                    type: 'linear',
-                    position: 'bottom',
                     ticks: {
-                        display: false
+                        color: textColor,
+                        maxRotation: 45,
+                        minRotation: 45,
+                        autoSkip: true,
+                        maxTicksLimit: 20
                     },
                     grid: {
                         display: false
                     }
                 },
                 y: {
-                    type: 'category',
-                    labels: days,
-                    offset: true,
-                    grid: {
-                        display: false
-                    }
+                    display: false,
+                    max: 1
                 }
             }
         }
     });
 };
+
+window.destroyCharts = function () {
+    if (moodChartInstance) {
+        moodChartInstance.destroy();
+        moodChartInstance = null;
+    }
+    if (wordCountChartInstance) {
+        wordCountChartInstance.destroy();
+        wordCountChartInstance = null;
+    }
+};
+
 

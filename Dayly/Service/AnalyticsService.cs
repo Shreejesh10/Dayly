@@ -2,7 +2,10 @@
 using Dayly.Models;
 using Dayly.Data;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using PdfColors = QuestPDF.Helpers.Colors;
+
 
 namespace Dayly.Service;
 
@@ -17,12 +20,100 @@ public class AnalyticsService : IAnalyticsService
         _authService = authService;
     }
 
-    public Task<ServiceResult<byte[]>> ExportJournalsToPdf(DateTime startDate, DateTime endDate)
+    // =========================
+    // EXPORT JOURNALS TO PDF
+    // =========================
+    public async Task<ServiceResult<byte[]>> ExportJournalsToPdf(DateTime startDate, DateTime endDate)
     {
-        throw new NotImplementedException();
+        try
+        {
+            var currentUser = _authService.GetCurrentUser();
+            if (currentUser == null)
+                return ServiceResult<byte[]>.FailureResult("User not authenticated.");
+
+            if (startDate > endDate)
+                return ServiceResult<byte[]>.FailureResult("Start date must be before end date.");
+
+            var journals = await _dbContext.Journal
+                .Where(j => j.UserId == currentUser.Id &&
+                            j.EntryDate.Date >= startDate.Date &&
+                            j.EntryDate.Date <= endDate.Date)
+                .OrderBy(j => j.EntryDate)
+                .ToListAsync();
+
+            if (!journals.Any())
+                return ServiceResult<byte[]>.FailureResult("No journal entries found.");
+
+            var pdfBytes = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(30);
+                    page.DefaultTextStyle(x => x.FontSize(11));
+
+                    // Header
+                    page.Header()
+                        .AlignCenter()
+                        .Text($"Journal Entries ({startDate:MMM dd, yyyy} - {endDate:MMM dd, yyyy})")
+                        .SemiBold()
+                        .FontSize(18);
+
+                    // Content
+                    page.Content().Column(col =>
+                    {
+                        foreach (var journal in journals)
+                        {
+                            col.Item()
+                                .PaddingBottom(15)
+                                .BorderBottom(1)
+                                .BorderColor(PdfColors.Grey.Lighten2)
+                                .Column(entry =>
+                                {
+                                    entry.Item().Text(journal.EntryDate.ToString("dddd, MMM dd yyyy"))
+                                        .Bold()
+                                        .FontSize(13);
+
+                                    entry.Item().Text($"Word Count: {journal.WordCount}")
+                                        .FontSize(9)
+                                        .FontColor(PdfColors.Grey.Darken1)
+                                        .Italic();
+
+                                    if (!string.IsNullOrWhiteSpace(journal.Content))
+                                    {
+                                        entry.Item()
+                                            .PaddingTop(8)
+                                            .Text(journal.Content);
+                                    }
+                                });
+                        }
+                    });
+
+                    // Footer
+                    page.Footer()
+                        .AlignCenter()
+                        .Text(text =>
+                        {
+                            text.Span("Generated on ");
+                            text.Span(DateTime.UtcNow.ToString("MMM dd, yyyy")).SemiBold();
+                        });
+                });
+            }).GeneratePdf();
+
+            return ServiceResult<byte[]>.SuccessResult(pdfBytes);
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<byte[]>.FailureResult($"PDF export failed: {ex.Message}");
+        }
     }
 
-    public async Task<ServiceResult<AnalyticsDataModel>> GetAnalytics(DateTime? startDate = null, DateTime? endDate = null)
+    // =========================
+    // ANALYTICS DATA
+    // =========================
+    public async Task<ServiceResult<AnalyticsDataModel>> GetAnalytics(
+        DateTime? startDate = null,
+        DateTime? endDate = null)
     {
         try
         {
@@ -45,65 +136,74 @@ public class AnalyticsService : IAnalyticsService
                 TotalEntries = journals.Count,
                 CurrentStreak = currentUser.CurrentStreak,
                 LongestStreak = currentUser.LongestStreak,
-                AverageWordCount = journals.Any() ? Math.Round(journals.Average(j => j.WordCount), 2) : 0
+                AverageWordCount = journals.Any()
+                    ? Math.Round(journals.Average(j => j.WordCount), 2)
+                    : 0
             };
 
             // Mood distribution
-            var moodIds = journals.SelectMany(j => new[] { j.PrimaryMoodId, j.SecondaryMoodId1, j.SecondaryMoodId2 })
+            var moodIds = journals
+                .SelectMany(j => new[] { j.PrimaryMoodId, j.SecondaryMoodId1, j.SecondaryMoodId2 })
                 .Where(id => id.HasValue && id.Value != Guid.Empty)
                 .Select(id => id!.Value)
                 .ToList();
 
             var moods = await _dbContext.Moods.ToListAsync();
-            var moodCounts = moodIds.GroupBy(id => id)
+
+            var moodCounts = moodIds
+                .GroupBy(id => id)
                 .ToDictionary(g => g.Key, g => g.Count());
 
             foreach (var mood in moods)
             {
-                if (moodCounts.ContainsKey(mood.Id))
-                    analytics.MoodDistribution[$"{mood.Emoji} {mood.Name}"] = moodCounts[mood.Id];
+                if (moodCounts.TryGetValue(mood.Id, out var count))
+                {
+                    analytics.MoodDistribution[$"{mood.Emoji} {mood.Name}"] = count;
+                }
             }
 
             // Most frequent mood
             if (moodCounts.Any())
             {
-                var mostFrequentMoodId = moodCounts.OrderByDescending(x => x.Value).First().Key;
-                var mostFrequentMood = moods.FirstOrDefault(m => m.Id == mostFrequentMoodId);
-                if (mostFrequentMood != null)
+                var topMood = moodCounts.OrderByDescending(x => x.Value).First();
+                var mood = moods.FirstOrDefault(m => m.Id == topMood.Key);
+
+                if (mood != null)
                 {
-                    var totalMoods = moodCounts.Sum(x => x.Value);
+                    var total = moodCounts.Sum(x => x.Value);
+
                     analytics.MostFrequentMood = new MoodStatModel
                     {
-                        MoodName = mostFrequentMood.Name,
-                        Emoji = mostFrequentMood.Emoji,
-                        Count = moodCounts[mostFrequentMoodId],
-                        Percentage = Math.Round((moodCounts[mostFrequentMoodId] / (double)totalMoods) * 100, 1)
+                        MoodName = mood.Name,
+                        Emoji = mood.Emoji,
+                        Count = topMood.Value,
+                        Percentage = Math.Round((topMood.Value / (double)total) * 100, 1)
                     };
                 }
             }
 
-            // Word count trends (daily average for last 30 days or date range)
-            var trendStartDate = startDate ?? DateTime.UtcNow.AddDays(-30);
-            var trendEndDate = endDate ?? DateTime.UtcNow;
+            // Word count trends
+            var trendStart = startDate ?? DateTime.UtcNow.AddDays(-30);
+            var trendEnd = endDate ?? DateTime.UtcNow;
 
-            var dailyWordCounts = journals
-                .Where(j => j.EntryDate.Date >= trendStartDate.Date && j.EntryDate.Date <= trendEndDate.Date)
+            analytics.WordCountTrends = journals
+                .Where(j => j.EntryDate.Date >= trendStart.Date &&
+                            j.EntryDate.Date <= trendEnd.Date)
                 .GroupBy(j => j.EntryDate.Date)
                 .Select(g => new WordCountTrendModel
                 {
                     Date = g.Key.ToString("MMM dd"),
-                    AverageWordCount = Math.Round(g.Average(j => j.WordCount), 1)
+                    AverageWordCount = Math.Round(g.Average(x => x.WordCount), 1)
                 })
-                .OrderBy(t => t.Date)
+                .OrderBy(x => x.Date)
                 .ToList();
-
-            analytics.WordCountTrends = dailyWordCounts;
 
             return ServiceResult<AnalyticsDataModel>.SuccessResult(analytics);
         }
         catch (Exception ex)
         {
-            return ServiceResult<AnalyticsDataModel>.FailureResult($"Error fetching analytics: {ex.Message}");
+            return ServiceResult<AnalyticsDataModel>.FailureResult(
+                $"Error fetching analytics: {ex.Message}");
         }
     }
 }

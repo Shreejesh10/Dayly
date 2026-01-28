@@ -3,13 +3,15 @@ using Dayly.Data;
 using Dayly.Service;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-
+using QuestPDF.Infrastructure;
 namespace Dayly
 {
     public static class MauiProgram
     {
         public static MauiApp CreateMauiApp()
+
         {
+            QuestPDF.Settings.License = LicenseType.Community;
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()

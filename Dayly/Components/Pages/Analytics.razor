@@ -1,8 +1,11 @@
 ﻿@page "/analytics"
+@using Microsoft.Extensions.Logging
 
 @inject IAnalyticsService AnalyticsService
 @inject ToastService Toast
 @inject IJSRuntime JS
+@inject ILogger<Analytics> Logger
+
 
 <div class="analytics-container">
 	<div class="analytics-header">
@@ -135,14 +138,17 @@
 	private async Task LoadAnalytics()
 	{
 		isLoading = true;
+		Logger.LogInformation("Loading analytics data...");
 
 		var result = await AnalyticsService.GetAnalytics();
 		if (result.Success)
 		{
+			Logger.LogInformation("Analytics data loaded successfully.");
 			analytics = result.Data;
 		}
 		else
 		{
+			Logger.LogError("Failed to load analytics data: {ErrorMessage}", result.ErrorMessage);
 			Toast.Error(result.ErrorMessage ?? "Failed to load analytics");
 		}
 
@@ -162,6 +168,7 @@
 
 		try
 		{
+			Logger.LogInformation("Trying to render charts");
 			// Missed Days Calendar (Heatmap)
 			var missedDaysData = GetMissedDaysCalendarData();
 			await JS.InvokeVoidAsync("renderMissedDaysCalendar", "missedDaysCalendar", missedDaysData);
@@ -169,7 +176,7 @@
 			// Mood Distribution (Pie Chart)
 			if (analytics.MoodDistribution.Any())
 			{
-				await JS.InvokeVoidAsync("renderPieChart", "moodChart",
+				await JS.InvokeVoidAsync("renderPieChart",
 					analytics.MoodDistribution.Keys.ToArray(),
 					analytics.MoodDistribution.Values.ToArray(),
 					"Mood Distribution");
@@ -239,9 +246,10 @@
 
 		if (result.Success && result.Data != null)
 		{
-			// Download file
-			var fileName = $"Journals_{exportStartDate:yyyyMMdd}_to_{exportEndDate:yyyyMMdd}.txt";
+		
+			var fileName = $"Journals_{exportStartDate:yyyyMMdd}_to_{exportEndDate:yyyyMMdd}.pdf";
 			await JS.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(result.Data));
+
 			Toast.Success("Journals exported successfully!");
 		}
 		else
